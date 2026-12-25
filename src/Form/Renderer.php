@@ -9,6 +9,7 @@ namespace Performant\WarrantyRegistration\Form;
 
 use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Links\Orders;
+use Performant\WarrantyRegistration\Links\DealerLocator;
 use Performant\WarrantyRegistration\Registration\Validator;
 
 /**
@@ -189,6 +190,10 @@ final class Renderer {
 	private static function field( string $field, string $sfx ): string {
 		$id    = 'perfwarranty-' . $field . $sfx;
 		$label = Validator::label( $field );
+		$deals = 'dealer' === $field ? DealerLocator::choices() : null;
+		if ( null !== $deals ) {
+			return self::dealer_choice( $deals, $id, $sfx );
+		}
 		if ( in_array( $field, self::OPTIONAL, true ) ) {
 			/* translators: %s: the field's label, e.g. Phone. */
 			$label = sprintf( __( '%s (optional)', 'performant-warranty-registration' ), $label );
@@ -217,6 +222,34 @@ final class Renderer {
 			esc_attr( $field ),
 			$attrs,
 			self::hint( $field, $sfx )
+		);
+	}
+
+	/**
+	 * The dealer as a choice of Dealer Locator's dealers plus Other, with a text box for Other. The
+	 * text box is always in the markup and CSS shows it for Other, so it works without JavaScript (F6).
+	 *
+	 * @param array<int,string> $dealers id => name, sorted.
+	 * @param string            $id      The text box's id.
+	 * @param string            $sfx     Id suffix.
+	 */
+	private static function dealer_choice( array $dealers, string $id, string $sfx ): string {
+		$select_id = 'perfwarranty-dealer_id' . $sfx;
+		$options   = '';
+		foreach ( $dealers as $dealer_id => $name ) {
+			$options .= sprintf( '<option value="%d">%s</option>', $dealer_id, esc_html( $name ) );
+		}
+		$options .= sprintf( '<option value="">%s</option>', esc_html__( 'Other', 'performant-warranty-registration' ) );
+
+		return sprintf(
+			'<p class="perfwarranty-field perfwarranty-dealer"><label for="%1$s">%2$s</label><select id="%1$s" name="dealer_id">%3$s</select></p><p class="perfwarranty-field perfwarranty-dealer-other"><label for="%4$s">%5$s</label><input type="text" id="%4$s" name="dealer" maxlength="%6$d" autocomplete="off"></p>%7$s',
+			esc_attr( $select_id ),
+			esc_html( Validator::label( 'dealer' ) ),
+			$options,
+			esc_attr( $id ),
+			esc_html__( 'Dealer name', 'performant-warranty-registration' ),
+			Validator::LIMITS['dealer'],
+			self::hint( 'dealer', $sfx )
 		);
 	}
 

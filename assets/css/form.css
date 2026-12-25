@@ -45,3 +45,12 @@
 	block-size: 1px;
 	overflow: hidden;
 }
+
+/* Dealer Locator's choice: the name box shows only for "Other"; no JavaScript needed (F6). */
+.perfwarranty-dealer-other {
+	display: none;
+}
+
+.perfwarranty-form:has([name="dealer_id"] option[value=""]:checked) .perfwarranty-dealer-other {
+	display: block;
+}

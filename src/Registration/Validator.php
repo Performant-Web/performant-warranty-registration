@@ -63,17 +63,23 @@ final class Validator {
 	/**
 	 * Check and clean a submission.
 	 *
-	 * @param array<string,mixed> $input  Posted values; keys outside FIELDS and dealer_id are ignored.
-	 * @param string[]            $hidden Fields the owner hid; only HIDEABLE names count.
-	 * @param string|null         $today  Y-m-d; defaults to the site's date, not UTC.
+	 * @param array<string,mixed>    $input   Posted values; keys outside FIELDS and dealer_id are ignored.
+	 * @param string[]               $hidden  Fields the owner hid; only HIDEABLE names count.
+	 * @param string|null            $today   Y-m-d; defaults to the site's date, not UTC.
+	 * @param array<int,string>|null $dealers Dealer Locator's id => name, or null to take dealer_id as posted.
 	 * @return array{clean: array<string,mixed>, errors: array<string,string>}
 	 */
-	public static function validate( array $input, array $hidden = array(), ?string $today = null ): array {
+	public static function validate( array $input, array $hidden = array(), ?string $today = null, ?array $dealers = null ): array {
 		$hidden = array_values( array_intersect( self::HIDEABLE, $hidden ) );
 		$today  = $today ?? current_time( 'Y-m-d' );
 
 		$values = array();
 		$errors = array();
+		$chosen = self::chosen_dealer( $input['dealer_id'] ?? null, $dealers );
+		if ( null !== $chosen ) {
+			// The dealer's own name wins over whatever was posted (F6).
+			$input['dealer'] = $chosen[1];
+		}
 		foreach ( self::FIELDS as $field ) {
 			if ( in_array( $field, $hidden, true ) ) {
 				$values[ $field ] = '';
@@ -91,9 +97,24 @@ final class Validator {
 		}
 
 		return array(
-			'clean'  => self::row( $values, $input['dealer_id'] ?? null ),
+			'clean'  => self::row( $values, null === $dealers ? ( $input['dealer_id'] ?? null ) : ( $chosen[0] ?? null ) ),
 			'errors' => $errors,
 		);
+	}
+
+	/**
+	 * The dealer a posted id names, when Dealer Locator's list is known.
+	 *
+	 * @param mixed                  $posted  Posted dealer_id.
+	 * @param array<int,string>|null $dealers id => name.
+	 * @return array{0:int,1:string}|null
+	 */
+	private static function chosen_dealer( $posted, ?array $dealers ): ?array {
+		if ( null === $dealers || ! is_scalar( $posted ) || ! preg_match( '/^[1-9]\d{0,17}$/', (string) $posted ) ) {
+			return null;
+		}
+		$id = (int) $posted;
+		return isset( $dealers[ $id ] ) ? array( $id, $dealers[ $id ] ) : null;
 	}
 
 	/**
