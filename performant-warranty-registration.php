@@ -35,4 +35,6 @@ if ( ! Performant\WarrantyRegistration\Requirements::are_met( PHP_VERSION, get_b
 require_once __DIR__ . '/src/Autoloader.php';
 Performant\WarrantyRegistration\Autoloader::register( __DIR__ . '/src' );
 
+register_activation_hook( PERFWARRANTY_FILE, array( 'Performant\\WarrantyRegistration\\Lifecycle', 'activate' ) );
+
 add_action( 'plugins_loaded', array( Performant\WarrantyRegistration\Plugin::class, 'boot' ) );
