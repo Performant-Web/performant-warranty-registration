@@ -22,6 +22,8 @@ final class Renderer {
 
 	public const STYLE = 'perfwarranty-form';
 
+	public const SCRIPT = 'perfwarranty-form';
+
 	/** Fields the form never prints itself; Links\Orders adds the order number (F6). */
 	private const LEFT_OUT = array( 'order_ref', 'ack' );
 
@@ -52,6 +54,17 @@ final class Renderer {
 	 */
 	public static function register_style(): void {
 		wp_register_style( self::STYLE, plugins_url( 'assets/css/form.css', PERFWARRANTY_FILE ), array(), PERFWARRANTY_VERSION );
+		$script = plugins_url( 'assets/js/form.js', PERFWARRANTY_FILE );
+		wp_register_script(
+			self::SCRIPT,
+			'' === $script ? false : $script,
+			array(),
+			PERFWARRANTY_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
 	}
 
 	/**
@@ -76,6 +89,7 @@ final class Renderer {
 	public static function render(): string {
 		++self::$instance;
 		wp_enqueue_style( self::STYLE );
+		wp_enqueue_script( self::SCRIPT );
 
 		$settings = Settings::all();
 		$sfx      = self::suffix( self::$instance );

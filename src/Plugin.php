@@ -32,6 +32,9 @@ final class Plugin {
 		add_action( 'init', array( Form\Renderer::class, 'register_style' ) );
 		add_action( 'init', array( Form\Block::class, 'register' ) );
 		add_action( 'init', array( Form\Shortcode::class, 'register' ) );
+		add_action( 'rest_api_init', array( Form\Submit::class, 'register_route' ) );
+		add_action( 'admin_post_nopriv_perfwarranty_submit', array( Form\Submit::class, 'handle_post' ) );
+		add_action( 'admin_post_perfwarranty_submit', array( Form\Submit::class, 'handle_post' ) );
 
 		/**
 		 * Fires once the plugin has booted.
