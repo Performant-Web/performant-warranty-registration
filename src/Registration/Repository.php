@@ -235,6 +235,25 @@ final class Repository {
 	}
 
 	/**
+	 * One page of the rows for an email address, oldest id first, for the privacy tools (F7). The match is
+	 * by the column's collation, so case-insensitive, and uses the email index.
+	 *
+	 * @param string $email    Address.
+	 * @param int    $page     Page, from 1.
+	 * @param int    $per_page Rows per page.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function by_email( string $email, int $page, int $per_page ): array {
+		global $wpdb;
+		$per_page   = max( 1, $per_page );
+		$offset     = ( max( 1, $page ) - 1 ) * $per_page;
+		$suppressed = $wpdb->suppress_errors( true );
+		$rows       = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE email = %s ORDER BY id ASC LIMIT %d OFFSET %d', Table::name(), $email, $per_page, $offset ), ARRAY_A );
+		$wpdb->suppress_errors( $suppressed );
+		return array_map( array( self::class, 'cast' ), (array) $rows );
+	}
+
+	/**
 	 * How many rows match the same arguments as search().
 	 *
 	 * @param array<string,mixed> $args status, search.
