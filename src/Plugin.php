@@ -29,6 +29,7 @@ final class Plugin {
 		self::$booted = true;
 
 		Lifecycle::register_hooks();
+		add_action( 'init', array( Form\Renderer::class, 'register_style' ) );
 
 		/**
 		 * Fires once the plugin has booted.
