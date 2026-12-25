@@ -12,7 +12,7 @@ function leftovers(): string[] {
 }
 
 // What "keep data on uninstall" keeps (SPEC §14): the components that store data add theirs here.
-const KEPT: string[] = [];
+const KEPT: string[] = [ 'option:perfwarranty_db_version', 'table:wp_perfwarranty_registrations' ];
 
 // Remove what keep data kept, so later specs start from a clean site.
 const REMOVE_KEPT =
