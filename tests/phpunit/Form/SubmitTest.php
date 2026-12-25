@@ -154,6 +154,12 @@ class SubmitTest extends WP_UnitTestCase {
 	}
 
 	public function test_text_and_many_per_email(): void {
+		add_filter(
+			'perfwarranty_rate_limit_visitor',
+			static function () {
+				return 100;
+			}
+		);
 		Submit::process( $this->input( array( 'serial' => "' OR 1=1 --" ) ) );
 		$this->assertSame( "' OR 1=1 --", $this->rows()[0]['serial'] );
 		for ( $i = 0; $i < 20; $i++ ) {

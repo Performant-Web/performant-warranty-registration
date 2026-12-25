@@ -10,6 +10,7 @@ namespace Performant\WarrantyRegistration\Form;
 use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Validator;
+use Performant\WarrantyRegistration\Spam\Guard;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -45,6 +46,23 @@ final class Submit {
 	 * @return array{id:int}|WP_Error
 	 */
 	public static function process( array $input ) {
+		// Before the field filter drops the honeypot.
+		$turned = Guard::check( $input );
+		if ( 'honeypot' === $turned ) {
+			// Looks like a success: nothing stored, nothing sent (F2 criterion 1).
+			return array( 'id' => 0 );
+		}
+		if ( null !== $turned ) {
+			return new WP_Error(
+				'perfwarranty_try_later',
+				__( 'Too many registrations right now. Please try again later.', 'performant-warranty-registration' ),
+				array(
+					'status' => 429,
+					'field'  => '',
+				)
+			);
+		}
+
 		$allowed = array_flip( array_merge( Validator::FIELDS, array( 'dealer_id' ) ) );
 		$input   = array_intersect_key( $input, $allowed );
 		// The form has no order number field until Links\Orders (F6).
@@ -80,6 +98,7 @@ final class Submit {
 		 * @param int $id The registration id.
 		 */
 		do_action( 'perfwarranty_registered', $id );
+		Guard::count_stored();
 		return array( 'id' => $id );
 	}
 
@@ -130,6 +149,9 @@ final class Submit {
 
 		if ( ! is_wp_error( $result ) ) {
 			return $base . '#perfwarranty-done' . $sfx;
+		}
+		if ( 'perfwarranty_try_later' === $result->get_error_code() ) {
+			return $base . '#perfwarranty-later' . $sfx;
 		}
 		$data  = $result->get_error_data();
 		$field = is_array( $data ) && isset( $data['field'] ) ? (string) $data['field'] : '';

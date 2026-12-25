@@ -20,6 +20,17 @@
 function wrlab_register(): void {
 	add_filter( 'pre_wp_mail', 'wrlab_mail_capture', 1, 2 );
 	add_action( 'template_redirect', 'wrlab_cache_serve', 0 );
+	add_filter( 'perfwarranty_rate_limit_visitor', 'wrlab_rate_limit_visitor' );
+}
+
+/**
+ * The visitor limit from the option `wrlab_rate_limit_visitor`, when set.
+ *
+ * @param int $limit The plugin's limit.
+ */
+function wrlab_rate_limit_visitor( $limit ) {
+	$set = (int) get_option( 'wrlab_rate_limit_visitor', 0 );
+	return $set > 0 ? $set : $limit;
 }
 
 /**
