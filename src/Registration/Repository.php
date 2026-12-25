@@ -192,6 +192,116 @@ final class Repository {
 	}
 
 	/**
+	 * One page of registrations, newest first unless asked otherwise. Search is by the serial key (equal)
+	 * or the start of the email, both indexed (SPEC §9).
+	 *
+	 * @param array<string,mixed> $args status, search, order (asc|desc), per_page, page.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function search( array $args ): array {
+		global $wpdb;
+		$per_page = isset( $args['per_page'] ) ? max( 1, min( 200, (int) $args['per_page'] ) ) : 25;
+		$page     = isset( $args['page'] ) ? max( 1, (int) $args['page'] ) : 1;
+		$order    = isset( $args['order'] ) && 'asc' === strtolower( (string) $args['order'] ) ? 'ASC' : 'DESC';
+		$where    = self::where( $args );
+
+		$suppressed = $wpdb->suppress_errors( true );
+		$rows       = $wpdb->get_results(
+			$wpdb->prepare( "SELECT * FROM %i WHERE {$where} ORDER BY id {$order} LIMIT %d OFFSET %d", Table::name(), $per_page, ( $page - 1 ) * $per_page ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is built from prepared pieces, $order from a fixed pair.
+			ARRAY_A
+		);
+		$wpdb->suppress_errors( $suppressed );
+		return array_map( array( self::class, 'cast' ), (array) $rows );
+	}
+
+	/**
+	 * How many rows match the same arguments as search().
+	 *
+	 * @param array<string,mixed> $args status, search.
+	 */
+	public static function count_matching( array $args ): int {
+		global $wpdb;
+		$where      = self::where( $args );
+		$suppressed = $wpdb->suppress_errors( true );
+		$count      = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where}", Table::name() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is built from prepared pieces.
+		$wpdb->suppress_errors( $suppressed );
+		return (int) $count;
+	}
+
+	/**
+	 * Rows per status, in one query.
+	 *
+	 * @return array<string,int>
+	 */
+	public static function status_counts(): array {
+		global $wpdb;
+		$suppressed = $wpdb->suppress_errors( true );
+		$rows       = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i GROUP BY status', Table::name() ), ARRAY_A );
+		$wpdb->suppress_errors( $suppressed );
+		$counts = array();
+		foreach ( (array) $rows as $row ) {
+			$counts[ (string) $row['status'] ] = (int) $row['total'];
+		}
+		return $counts;
+	}
+
+	/**
+	 * For each given row, the ids of the other rows with its serial key and model, in one query (at most 20 each).
+	 *
+	 * @param array<int,array<string,mixed>> $rows Rows as search() returns them.
+	 * @return array<int,int[]> Row id => ids of the other rows.
+	 */
+	public static function duplicate_map( array $rows ): array {
+		global $wpdb;
+		$pairs = array();
+		foreach ( $rows as $row ) {
+			$pairs[ $row['serial_key'] . "\0" . $row['model'] ] = $wpdb->prepare( '(serial_key = %s AND model = %s)', $row['serial_key'], $row['model'] );
+		}
+		if ( array() === $pairs ) {
+			return array();
+		}
+		$where      = implode( ' OR ', $pairs );
+		$suppressed = $wpdb->suppress_errors( true );
+		$found      = $wpdb->get_results( $wpdb->prepare( "SELECT id, serial_key, model FROM %i WHERE {$where} ORDER BY id ASC", Table::name() ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is built from prepared pieces.
+		$wpdb->suppress_errors( $suppressed );
+
+		$map = array();
+		foreach ( $rows as $row ) {
+			$map[ $row['id'] ] = array();
+			foreach ( (array) $found as $other ) {
+				$same = $other['serial_key'] === $row['serial_key'] && 0 === strcasecmp( $other['model'], $row['model'] );
+				if ( $same && (int) $other['id'] !== $row['id'] && count( $map[ $row['id'] ] ) < self::DUPLICATES_MAX ) {
+					$map[ $row['id'] ][] = (int) $other['id'];
+				}
+			}
+		}
+		return $map;
+	}
+
+	/**
+	 * The WHERE clause for search() and count_matching(), already prepared. Always true or narrower.
+	 *
+	 * @param array<string,mixed> $args status, search.
+	 */
+	private static function where( array $args ): string {
+		global $wpdb;
+		$where = '1=1';
+		if ( isset( $args['status'] ) && is_string( $args['status'] ) && '' !== $args['status'] ) {
+			$where .= $wpdb->prepare( ' AND status = %s', $args['status'] );
+		}
+		$term = isset( $args['search'] ) && is_string( $args['search'] ) ? trim( $args['search'] ) : '';
+		if ( '' !== $term ) {
+			$key   = Validator::serial_key( $term );
+			$parts = array( $wpdb->prepare( 'email LIKE %s', $wpdb->esc_like( $term ) . '%' ) );
+			if ( '' !== $key ) {
+				$parts[] = $wpdb->prepare( 'serial_key = %s', $key );
+			}
+			$where .= ' AND (' . implode( ' OR ', $parts ) . ')';
+		}
+		return $where;
+	}
+
+	/**
 	 * How many registrations are stored.
 	 */
 	public static function count_all(): int {

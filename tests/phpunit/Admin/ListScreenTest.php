@@ -1,0 +1,176 @@
+<?php
+/**
+ * Admin\ListScreen: the list, its queries and the bulk delete (SPEC §9, §10, §12 F5).
+ *
+ * @package Performant\WarrantyRegistration
+ */
+
+namespace Performant\WarrantyRegistration\Tests\Admin;
+
+use Performant\WarrantyRegistration\Admin\ListScreen;
+use Performant\WarrantyRegistration\Registration\Repository;
+use Performant\WarrantyRegistration\Registration\Table;
+use WP_UnitTestCase;
+use WPDieException;
+
+require_once dirname( __DIR__, 2 ) . '/fixtures/registrations/registrations.php';
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.Security.NonceVerification -- tests drive the screen with crafted requests.
+
+/**
+ * Covers ListScreen and ListTable.
+ */
+class ListScreenTest extends WP_UnitTestCase {
+
+	public function set_up(): void {
+		parent::set_up();
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+		$this->drop();
+		Table::create();
+		set_current_screen( 'tools_page_' . ListScreen::SLUG );
+	}
+
+	public function tear_down(): void {
+		global $wpdb;
+		$_GET  = array();
+		$_POST = array();
+		$this->drop();
+		$wpdb->query( 'COMMIT' );
+		parent::tear_down();
+	}
+
+	private function drop(): void {
+		global $wpdb;
+		$wpdb->query( 'DROP TABLE IF EXISTS `' . Table::name() . '`' );
+	}
+
+	private function admin(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+	}
+
+	private function html(): string {
+		ob_start();
+		ListScreen::render();
+		return (string) ob_get_clean();
+	}
+
+	public function test_empty_state(): void {
+		$this->admin();
+		$html = $this->html();
+		$this->assertStringContainsString( 'No registrations yet.', $html );
+		$this->assertStringContainsString( '[performant_warranty_form]', $html );
+	}
+
+	public function test_missing_table_message(): void {
+		$this->admin();
+		$this->drop();
+		$this->assertStringContainsString( 'The registrations table is missing.', $this->html() );
+	}
+
+	public function test_small_fixture_shows_25_rows_and_counts(): void {
+		$this->admin();
+		wrlab_registrations_small();
+		$html = $this->html();
+		$this->assertSame( 25, substr_count( $html, 'name="ids[]"' ) );
+		$this->assertStringContainsString( 'Needs review <span class="count">(1)</span>', $html );
+		$this->assertStringContainsString( 'All <span class="count">(30)</span>', $html );
+		$_GET['status'] = 'needs_review';
+		$this->assertStringContainsString( 'Same serial as #', $this->html() );
+	}
+
+	public function test_values_are_escaped(): void {
+		$this->admin();
+		Repository::insert(
+			array(
+				'model'         => '"><img src=x onerror=alert(1)>',
+				'serial'        => 'A1',
+				'serial_key'    => 'A1',
+				'purchase_date' => '2026-01-02',
+				'name'          => '<script>alert(1)</script>',
+				'email'         => 'a@example.com',
+				'ack_gmt'       => '2026-01-03 00:00:00',
+			)
+		);
+		$html = $this->html();
+		$this->assertStringNotContainsString( '<img src=x', $html );
+		$this->assertStringNotContainsString( '<script>alert', $html );
+	}
+
+	public function test_no_match_message(): void {
+		$this->admin();
+		wrlab_registrations_small();
+		$_GET['s'] = 'nothing-like-this@';
+		$this->assertStringContainsString( 'No registrations match your search.', $this->html() );
+	}
+
+	public function test_list_on_large_fixture_stays_within_12_queries_and_indexes(): void {
+		global $wpdb;
+		$this->admin();
+		wrlab_registrations_large( 100000 );
+		$queries = array();
+		$capture = static function ( $sql ) use ( &$queries ) {
+			if ( false !== strpos( $sql, Table::name() ) ) {
+				$queries[] = $sql;
+			}
+			return $sql;
+		};
+		foreach ( array( array(), array( 's' => 'L-000123' ), array( 's' => 'customer12@' ), array( 'status' => 'needs_review' ) ) as $get ) {
+			$queries = array();
+			$_GET    = $get;
+			add_filter( 'query', $capture );
+			$this->html();
+			remove_filter( 'query', $capture );
+			$this->assertLessThanOrEqual( 12, count( $queries ) );
+			foreach ( $queries as $sql ) {
+				if ( 0 !== strpos( $sql, 'SELECT' ) || false !== strpos( $sql, 'GROUP BY' ) ) {
+					continue;
+				}
+				foreach ( (array) $wpdb->get_results( 'EXPLAIN ' . $sql, ARRAY_A ) as $plan ) {
+					$this->assertNotSame( 'ALL', $plan['type'], $sql );
+				}
+			}
+		}
+	}
+
+	public function test_bulk_delete_needs_nonce_and_admin(): void {
+		Repository::insert(
+			array(
+				'model'         => 'M',
+				'serial'        => 'A1',
+				'serial_key'    => 'A1',
+				'purchase_date' => '2026-01-02',
+				'name'          => 'N',
+				'email'         => 'a@example.com',
+				'ack_gmt'       => '2026-01-03 00:00:00',
+			)
+		);
+		$_POST['ids'] = array( '1' );
+
+		// An editor with a valid nonce.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'perfwarranty_bulk_delete' );
+		try {
+			ListScreen::delete_confirmed();
+			$this->fail( 'expected a refusal' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( 1, Repository::count_all() );
+		}
+
+		// An administrator with a bad nonce.
+		$this->admin();
+		$_REQUEST['_wpnonce'] = 'bad';
+		try {
+			ListScreen::delete_confirmed();
+			$this->fail( 'expected a refusal' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( 1, Repository::count_all() );
+		}
+
+		// Both right.
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'perfwarranty_bulk_delete' );
+		$this->assertSame( 1, ListScreen::delete_confirmed() );
+		$this->assertSame( 0, Repository::count_all() );
+		unset( $_REQUEST['_wpnonce'] );
+	}
+}
