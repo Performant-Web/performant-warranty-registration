@@ -68,3 +68,13 @@ export function requestLog( page: Page ): { urls: string[] } {
 	page.on( 'request', ( request ) => log.urls.push( request.url() ) );
 	return log;
 }
+
+/**
+ * The registrations fixture (tests/fixtures/registrations/registrations.php): `small` writes the 30 rows
+ * of small.json, `large` writes `count` (default 100,000), `remove` deletes every row ending @lab.example.
+ */
+export function registrations( action: 'small' | 'large' | 'remove', count?: number ): void {
+	const file = 'wp-content/plugins/performant-warranty-registration/tests/fixtures/registrations/registrations.php';
+	const extra = action === 'large' && count !== undefined ? ` ${ Math.trunc( count ) }` : '';
+	wpCli( `eval-file ${ file } ${ action }${ extra }` );
+}
