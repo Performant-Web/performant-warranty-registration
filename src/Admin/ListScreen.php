@@ -169,6 +169,7 @@ final class ListScreen {
 				)
 			) . '</p></div>';
 		}
+		SettingsPanel::render();
 		$table = new ListTable();
 		$table->prepare_items();
 		$table->views();
