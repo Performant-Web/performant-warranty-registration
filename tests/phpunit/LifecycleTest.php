@@ -50,7 +50,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		foreach ( $this->planted as $table ) {
 			$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
 		}
-		foreach ( array( 'perfwarranty_settings', 'perfwarranty_db_version', 'perfwarranty_keep_data', 'other_perfwarranty_x' ) as $option ) {
+		foreach ( array( 'perfwarranty_settings', 'perfwarranty_db_version', 'perfwarranty_keep_data', 'perfwarranty_last_mail_error', 'other_perfwarranty_x' ) as $option ) {
 			delete_option( $option );
 		}
 		if ( is_multisite() ) {
@@ -156,6 +156,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		update_option( 'perfwarranty_db_version', '1', false );
 		update_option( 'perfwarranty_keep_data', $keep );
 		update_option( 'other_perfwarranty_x', 'stays' );
+		update_option( 'perfwarranty_last_mail_error', array( 'which' => 'receipt' ), false );
 		set_transient( 'perfwarranty_test', 'x', HOUR_IN_SECONDS );
 		set_transient( 'perfwarranty_rl_abc', array( 'count' => 1 ), HOUR_IN_SECONDS );
 		set_transient( 'perfwarranty_turned_away', array( 'hour' => 'x' ), HOUR_IN_SECONDS );
@@ -168,7 +169,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		$table = $this->plant_site_data( '0' );
 		Lifecycle::uninstall();
 		$this->assertFalse( $this->table_exists( $table ) );
-		foreach ( array( 'perfwarranty_settings', 'perfwarranty_db_version', 'perfwarranty_keep_data' ) as $option ) {
+		foreach ( array( 'perfwarranty_settings', 'perfwarranty_db_version', 'perfwarranty_keep_data', 'perfwarranty_last_mail_error' ) as $option ) {
 			$this->assertFalse( get_option( $option ), $option );
 		}
 		$this->assertFalse( get_transient( 'perfwarranty_test' ) );
