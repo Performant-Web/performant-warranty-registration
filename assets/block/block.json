@@ -1,0 +1,13 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "performant/warranty-form",
+	"title": "Warranty registration form",
+	"category": "widgets",
+	"icon": "clipboard",
+	"description": "A form for customers to register a product they bought.",
+	"textdomain": "performant-warranty-registration",
+	"supports": { "html": false },
+	"editorScript": "file:./edit.js",
+	"editorStyle": "perfwarranty-form"
+}

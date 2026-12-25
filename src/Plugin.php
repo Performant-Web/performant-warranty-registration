@@ -30,6 +30,8 @@ final class Plugin {
 
 		Lifecycle::register_hooks();
 		add_action( 'init', array( Form\Renderer::class, 'register_style' ) );
+		add_action( 'init', array( Form\Block::class, 'register' ) );
+		add_action( 'init', array( Form\Shortcode::class, 'register' ) );
 
 		/**
 		 * Fires once the plugin has booted.
