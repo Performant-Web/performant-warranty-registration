@@ -297,7 +297,7 @@ Edge cases to test: empty list; 100,000 rows; a visitor with JavaScript off; two
 
 - **Install:** creates the table and verifies it (STANDARDS §5.1); a failure shows red on our screen, not as a fatal. The privacy text is registered.
 - **Upgrade:** versioned, idempotent migrations through C12, tested from every released version. A migration never deletes or rewrites a registration's values.
-- **Deactivate:** removes nothing and stops nothing of ours except serving the form (the shortcode and block print nothing; a page that had the form shows nothing in its place). Rows stay.
+- **Deactivate:** removes nothing and stops nothing of ours except serving the form (the block prints nothing; the shortcode, no longer registered, shows its own text, `[performant_warranty_form]`, which WordPress does for any unregistered shortcode). Rows stay.
 - **Uninstall:** removes the table, options and transients on every site of a multisite, unless "keep data on uninstall" is ticked. If it is ticked, nothing is removed.
 - **Multisite:** per-site, as in §11.
 
