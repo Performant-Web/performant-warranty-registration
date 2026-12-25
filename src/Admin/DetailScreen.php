@@ -202,7 +202,7 @@ final class DetailScreen {
 	 *
 	 * @param string $status Status.
 	 */
-	private static function status_label( string $status ): string {
+	public static function status_label( string $status ): string {
 		$labels = array(
 			'registered'   => __( 'Registered', 'performant-warranty-registration' ),
 			'needs_review' => __( 'Needs review', 'performant-warranty-registration' ),
@@ -216,7 +216,7 @@ final class DetailScreen {
 	 *
 	 * @param string $gmt Y-m-d H:i:s in UTC.
 	 */
-	private static function when( string $gmt ): string {
+	public static function when( string $gmt ): string {
 		$stamp = strtotime( $gmt . ' UTC' );
 		return false === $stamp ? '' : (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $stamp );
 	}
