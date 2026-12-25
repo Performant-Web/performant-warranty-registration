@@ -72,4 +72,13 @@ class DuplicateTest extends WP_UnitTestCase {
 		$this->assertSame( 'registered', $row['status'] );
 		$this->assertGreaterThanOrEqual( $start, $row['status_gmt'] );
 	}
+
+	public function test_changing_a_flagged_row_to_registered_clears_the_flag(): void {
+		Repository::insert( RepositoryTest::row() );
+		$second = Repository::insert( RepositoryTest::row() );
+		$this->assertSame( 'needs_review', Repository::find( $second )['status'] );
+		$this->assertTrue( Repository::set_status( $second, 'registered' ) );
+		$this->assertSame( 'registered', Repository::find( $second )['status'] );
+		$this->assertSame( 0, Repository::status_counts()['needs_review'] ?? 0 );
+	}
 }

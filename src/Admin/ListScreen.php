@@ -77,6 +77,12 @@ final class ListScreen {
 			echo '<p>' . esc_html__( 'The registrations table is missing.', 'performant-warranty-registration' ) . '</p></div>';
 			return;
 		}
+		$registration = isset( $_GET['registration'] ) ? absint( $_GET['registration'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- opens a read-only view.
+		if ( $registration > 0 ) {
+			DetailScreen::render( $registration, isset( $_GET['delete'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows the confirmation; the delete action checks its nonce.
+			echo '</div>';
+			return;
+		}
 		$ids = self::requested_delete();
 		if ( array() !== $ids ) {
 			self::confirm( $ids );
