@@ -1,0 +1,12 @@
+{
+	"_note": "The repo's About box, kept in code (factory#317): the description is the plugin's one-liner, identical in README.md, readme.txt and the website's plugin page (website#111). Applied to the repo settings by hand until the repo-meta workflow exists.",
+	"description": "Let customers register what they bought. You keep a searchable list and a CSV export on your own site, and nothing is sent anywhere.",
+	"homepage": "https://performantweb.com/plugins/warranty-registration",
+	"topics": [
+		"wordpress",
+		"wordpress-plugin",
+		"warranty",
+		"product-registration",
+		"manufacturers"
+	]
+}
