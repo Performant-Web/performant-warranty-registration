@@ -7,6 +7,7 @@
 
 namespace Performant\WarrantyRegistration\Admin;
 
+use Performant\WarrantyRegistration\Export\Csv;
 use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
@@ -181,6 +182,7 @@ final class ListScreen {
 		$table = new ListTable();
 		$table->prepare_items();
 		$table->views();
+		echo '<p><a class="button" href="' . esc_url( Csv::url( ListTable::current_status(), ListTable::current_search() ) ) . '">' . esc_html__( 'Export CSV', 'performant-warranty-registration' ) . '</a></p>';
 		echo '<form method="get"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" />';
 		if ( '' !== ListTable::current_status() ) {
 			echo '<input type="hidden" name="status" value="' . esc_attr( ListTable::current_status() ) . '" />';

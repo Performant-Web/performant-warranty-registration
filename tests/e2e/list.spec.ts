@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 import { setPluginStatus, OUR_SCREEN } from './utils/main-flow';
 import { registrations } from './utils/lab';
@@ -46,5 +47,23 @@ test.describe( 'List screen', () => {
 		await expect( page.getByText( 'Status updated.' ) ).toBeVisible();
 		await page.goto( OUR_SCREEN as string );
 		await expect( page.locator( '.subsubsub' ) ).toContainText( 'Needs review (0)' );
+	} );
+} );
+
+test.describe( 'CSV export', () => {
+	test.afterAll( () => {
+		registrations( 'remove' );
+	} );
+
+	test( 'Export CSV on the Needs review view downloads that view plus the header', async ( { page, requestUtils } ) => {
+		await setPluginStatus( requestUtils, 'active' );
+		registrations( 'remove' );
+		registrations( 'small' );
+		await page.goto( `${ OUR_SCREEN as string }&status=needs_review` );
+		const [ download ] = await Promise.all( [ page.waitForEvent( 'download' ), page.getByRole( 'link', { name: 'Export CSV' } ).click() ] );
+		const text = readFileSync( ( await download.path() ) as string, 'utf8' );
+		const records = text.replace( /^\uFEFF/, '' ).trim().split( /\r?\n/ );
+		expect( records ).toHaveLength( 2 );
+		expect( records[ 0 ] ).toContain( 'Serial number' );
 	} );
 } );
