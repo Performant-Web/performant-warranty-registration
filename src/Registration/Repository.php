@@ -215,6 +215,26 @@ final class Repository {
 	}
 
 	/**
+	 * The next rows for the export: those matching, with an id above the last one seen, oldest id first.
+	 *
+	 * @param array<string,mixed> $args    status, search.
+	 * @param int                 $after   Last id already read (0 for the first batch).
+	 * @param int                 $limit   Rows to read.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function export_batch( array $args, int $after, int $limit ): array {
+		global $wpdb;
+		$where      = self::where( $args );
+		$suppressed = $wpdb->suppress_errors( true );
+		$rows       = $wpdb->get_results(
+			$wpdb->prepare( "SELECT * FROM %i WHERE id > %d AND {$where} ORDER BY id ASC LIMIT %d", Table::name(), $after, $limit ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is built from prepared pieces.
+			ARRAY_A
+		);
+		$wpdb->suppress_errors( $suppressed );
+		return array_map( array( self::class, 'cast' ), (array) $rows );
+	}
+
+	/**
 	 * How many rows match the same arguments as search().
 	 *
 	 * @param array<string,mixed> $args status, search.
