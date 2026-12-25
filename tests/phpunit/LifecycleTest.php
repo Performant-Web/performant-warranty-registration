@@ -122,6 +122,25 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $runs[3] );
 	}
 
+	public function test_no_upgrade_runs_on_admin_init(): void {
+		Lifecycle::register_hooks();
+		$this->assertFalse( has_action( 'admin_init', array( Lifecycle::class, 'maybe_upgrade' ) ) );
+	}
+
+	public function test_upgrades_after_this_plugin_is_updated_and_not_another(): void {
+		delete_option( 'perfwarranty_db_version' );
+		$other = array(
+			'action'  => 'update',
+			'type'    => 'plugin',
+			'plugins' => array( 'other/other.php' ),
+		);
+		Lifecycle::upgraded( null, $other );
+		$this->assertFalse( get_option( 'perfwarranty_db_version' ) );
+		$ours = array_merge( $other, array( 'plugins' => array( plugin_basename( PERFWARRANTY_FILE ) ) ) );
+		Lifecycle::upgraded( null, $ours );
+		$this->assertSame( '1', get_option( 'perfwarranty_db_version' ) );
+	}
+
 	public function test_the_schema_version_is_the_highest_migration(): void {
 		$this->assertSame( 1, Lifecycle::schema_version() );
 	}

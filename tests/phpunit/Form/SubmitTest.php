@@ -9,6 +9,7 @@ namespace Performant\WarrantyRegistration\Tests\Form;
 
 use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Form\Submit;
+use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Registration\Table;
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -93,10 +94,12 @@ class SubmitTest extends WP_UnitTestCase {
 		remove_all_filters( 'pre_wp_mail' );
 		add_filter( 'pre_wp_mail', '__return_true' );
 		wp_load_alloptions();
+		// The schema version is stored once the plugin is active; a submit then only reads it.
+		Lifecycle::activate( false );
 		global $wpdb;
 		$before = $wpdb->num_queries;
 		$result = Submit::process( $this->input() );
-		$this->assertLessThanOrEqual( 12, $wpdb->num_queries - $before );
+		$this->assertLessThanOrEqual( 12, $wpdb->num_queries - $before, 'queries used' );
 		$this->assertIsArray( $result );
 		$this->assertSame( 1, $fired );
 		$rows = $this->rows();

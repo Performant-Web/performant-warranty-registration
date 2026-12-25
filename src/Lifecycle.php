@@ -25,7 +25,8 @@ final class Lifecycle {
 	 * Hook the per-site setup and the site's table removal on multisite.
 	 */
 	public static function register_hooks(): void {
-		add_action( 'admin_init', array( self::class, 'maybe_upgrade' ) );
+		// No admin_init: the version read is a query, and other admin screens add none (SPEC §10).
+		add_action( 'upgrader_process_complete', array( self::class, 'upgraded' ), 10, 2 );
 		add_action( 'wp_initialize_site', array( self::class, 'initialize_site' ), 200 );
 		add_filter( 'wpmu_drop_tables', array( self::class, 'drop_tables' ), 10, 2 );
 	}
@@ -44,7 +45,23 @@ final class Lifecycle {
 	}
 
 	/**
-	 * Bring this site's schema up to date. Admin and activation only: never on a front-end request.
+	 * Upgrade the schema after core updates this plugin, and not after any other.
+	 *
+	 * @param mixed $upgrader Unused.
+	 * @param mixed $options  What was updated: action, type and plugins.
+	 */
+	public static function upgraded( $upgrader, $options ): void {
+		unset( $upgrader );
+		if ( ! is_array( $options ) || 'update' !== ( $options['action'] ?? '' ) || 'plugin' !== ( $options['type'] ?? '' ) ) {
+			return;
+		}
+		if ( in_array( plugin_basename( PERFWARRANTY_FILE ), (array) ( $options['plugins'] ?? array() ), true ) ) {
+			self::maybe_upgrade();
+		}
+	}
+
+	/**
+	 * Bring this site's schema up to date. On activation, after an update of this plugin, on our own screen and before a submission.
 	 */
 	public static function maybe_upgrade(): void {
 		self::run_migrations( self::migrations() );

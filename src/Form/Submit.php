@@ -8,6 +8,7 @@
 namespace Performant\WarrantyRegistration\Form;
 
 use Performant\WarrantyRegistration\Core\Settings;
+use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Validator;
 use Performant\WarrantyRegistration\Spam\Guard;
@@ -46,6 +47,7 @@ final class Submit {
 	 * @return array{id:int}|WP_Error
 	 */
 	public static function process( array $input ) {
+		Lifecycle::maybe_upgrade();
 		// Before the field filter drops the honeypot.
 		$turned = Guard::check( $input );
 		if ( 'honeypot' === $turned ) {
