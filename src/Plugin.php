@@ -36,6 +36,7 @@ final class Plugin {
 		add_action( 'admin_post_nopriv_perfwarranty_submit', array( Form\Submit::class, 'handle_post' ) );
 		add_action( 'admin_post_perfwarranty_submit', array( Form\Submit::class, 'handle_post' ) );
 		add_action( 'perfwarranty_registered', array( Mail\Receipt::class, 'send' ) );
+		add_action( 'perfwarranty_registered', array( Mail\OwnerNotice::class, 'send' ) );
 
 		/**
 		 * Fires once the plugin has booted.
