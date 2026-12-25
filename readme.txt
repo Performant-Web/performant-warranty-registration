@@ -17,3 +17,4 @@ Performant Warranty Registration is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* Uninstall removes the plugin's tables, options and transients on every site, unless "keep data on uninstall" is set. Deactivating removes nothing.
