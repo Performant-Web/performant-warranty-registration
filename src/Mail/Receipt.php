@@ -22,8 +22,8 @@ final class Receipt {
 
 	public const ERROR_OPTION = 'perfwarranty_last_mail_error';
 
-	/** Row column of each shown field, in form order. */
-	private const COLUMNS = array(
+	/** Row column of each shown field, in form order (OwnerNotice uses it too). */
+	public const COLUMNS = array(
 		'model'         => 'model',
 		'serial'        => 'serial',
 		'purchase_date' => 'purchase_date',
@@ -176,11 +176,11 @@ final class Receipt {
 	}
 
 	/**
-	 * A value with every line break turned into a space.
+	 * A value with every line break turned into a space (OwnerNotice uses it too).
 	 *
 	 * @param string $value Text.
 	 */
-	private static function one_line( string $value ): string {
+	public static function one_line( string $value ): string {
 		return str_replace( array( "\r", "\n" ), ' ', $value );
 	}
 }
