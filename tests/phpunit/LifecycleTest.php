@@ -122,10 +122,8 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $runs[3] );
 	}
 
-	public function test_maybe_upgrade_with_no_migrations_writes_nothing(): void {
-		$this->assertSame( 0, Lifecycle::schema_version() );
-		Lifecycle::maybe_upgrade();
-		$this->assertFalse( get_option( 'perfwarranty_db_version' ) );
+	public function test_the_schema_version_is_the_highest_migration(): void {
+		$this->assertSame( 1, Lifecycle::schema_version() );
 	}
 
 	public function test_the_version_option_is_not_autoloaded(): void {
@@ -234,5 +232,34 @@ class LifecycleTest extends WP_UnitTestCase {
 
 		$this->assertContains( $wpdb->get_blog_prefix( $one ) . 'perfwarranty_test', $tables );
 		$this->assertNotContains( $wpdb->get_blog_prefix( $two ) . 'perfwarranty_test', $tables );
+	}
+
+	/**
+	 * A new site of a network gets its table, a deleted site loses it, and uninstall clears every site.
+	 *
+	 * @group ms-required
+	 */
+	public function test_the_table_follows_the_sites_of_a_network(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+		global $wpdb;
+		$plugin = plugin_basename( PERFWARRANTY_FILE );
+		$active = get_site_option( 'active_sitewide_plugins', array() );
+		update_site_option( 'active_sitewide_plugins', $active + array( $plugin => time() ) );
+
+		$site  = $this->create_site();
+		$table = $wpdb->get_blog_prefix( $site ) . 'perfwarranty_registrations';
+		$this->assertTrue( $this->table_exists( $table ), 'new site table' );
+
+		wp_delete_site( $site );
+		$this->assertFalse( $this->table_exists( $table ), 'deleted site table' );
+
+		$other = $this->create_site();
+		$names = $wpdb->get_blog_prefix( $other ) . 'perfwarranty_registrations';
+		$this->assertTrue( $this->table_exists( $names ) );
+		Lifecycle::uninstall();
+		$this->assertFalse( $this->table_exists( $names ), 'uninstall' );
+		update_site_option( 'active_sitewide_plugins', $active );
 	}
 }

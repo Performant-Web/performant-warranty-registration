@@ -7,6 +7,8 @@
 
 namespace Performant\WarrantyRegistration;
 
+use Performant\WarrantyRegistration\Registration\Table;
+
 /**
  * Runs versioned migrations keyed on perfwarranty_db_version, sets up and removes each site of a
  * network, and removes what carries our prefix on uninstall unless the site owner chose to keep data.
@@ -54,7 +56,9 @@ final class Lifecycle {
 	 * @return array<int, callable>
 	 */
 	public static function migrations(): array {
-		return array();
+		return array(
+			1 => array( Table::class, 'create' ),
+		);
 	}
 
 	/**
