@@ -37,4 +37,6 @@ Performant\WarrantyRegistration\Autoloader::register( __DIR__ . '/src' );
 
 register_activation_hook( PERFWARRANTY_FILE, array( 'Performant\\WarrantyRegistration\\Lifecycle', 'activate' ) );
 
+add_action( 'before_woocommerce_init', array( 'Performant\\WarrantyRegistration\\Links\\Orders', 'declare_compatibility' ) );
+
 add_action( 'plugins_loaded', array( Performant\WarrantyRegistration\Plugin::class, 'boot' ) );

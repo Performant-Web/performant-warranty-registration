@@ -141,7 +141,7 @@ class SubmitTest extends WP_UnitTestCase {
 	}
 
 	public function test_hidden_and_foreign_fields_are_ignored(): void {
-		update_option( Settings::OPTION, array( 'hidden_fields' => array( 'phone' ) ) );
+		update_option( Settings::OPTION, array( 'hidden_fields' => array( 'phone', 'order_ref' ) ) );
 		Submit::process(
 			$this->input(
 				array(

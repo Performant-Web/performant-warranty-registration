@@ -12,6 +12,7 @@ use DOMElement;
 use DOMXPath;
 use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Form\Renderer;
+use Performant\WarrantyRegistration\Links\Orders;
 use WP_UnitTestCase;
 
 /**
@@ -104,7 +105,20 @@ class RendererTest extends WP_UnitTestCase {
 		$date = $this->one( $xp, '//input[@name="purchase_date"]' );
 		$this->assertSame( '1990-01-01', $date->getAttribute( 'min' ) );
 		$this->assertFalse( $date->hasAttribute( 'max' ) );
-		$this->assertSame( 0, $xp->query( '//input[@name="order_ref"]' )->length );
+		$this->assertSame( Orders::available() ? 1 : 0, $xp->query( '//input[@name="order_ref"]' )->length );
+	}
+
+	public function test_order_number_input_follows_woocommerce_and_the_hidden_setting() {
+		$xp = $this->xpath( Renderer::render() );
+		if ( ! Orders::available() ) {
+			$this->assertSame( 0, $xp->query( '//input[@name="order_ref"]' )->length );
+			return;
+		}
+		$input = $this->one( $xp, '//input[@name="order_ref"]' );
+		$this->assertFalse( $input->hasAttribute( 'required' ) );
+		$this->assertSame( '40', $input->getAttribute( 'maxlength' ) );
+		update_option( Settings::OPTION, array( 'hidden_fields' => array( 'order_ref' ) ) );
+		$this->assertSame( 0, $this->xpath( Renderer::render() )->query( '//input[@name="order_ref"]' )->length );
 	}
 
 	public function test_honeypot_attributes() {
