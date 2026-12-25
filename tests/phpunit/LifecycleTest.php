@@ -157,6 +157,8 @@ class LifecycleTest extends WP_UnitTestCase {
 		update_option( 'perfwarranty_keep_data', $keep );
 		update_option( 'other_perfwarranty_x', 'stays' );
 		set_transient( 'perfwarranty_test', 'x', HOUR_IN_SECONDS );
+		set_transient( 'perfwarranty_rl_abc', array( 'count' => 1 ), HOUR_IN_SECONDS );
+		set_transient( 'perfwarranty_turned_away', array( 'hour' => 'x' ), HOUR_IN_SECONDS );
 		$table = $wpdb->prefix . 'perfwarranty_test';
 		$this->plant_table( $table );
 		return $table;
@@ -170,6 +172,8 @@ class LifecycleTest extends WP_UnitTestCase {
 			$this->assertFalse( get_option( $option ), $option );
 		}
 		$this->assertFalse( get_transient( 'perfwarranty_test' ) );
+		$this->assertFalse( get_transient( 'perfwarranty_rl_abc' ) );
+		$this->assertFalse( get_transient( 'perfwarranty_turned_away' ) );
 		$this->assertSame( 'stays', get_option( 'other_perfwarranty_x' ) );
 	}
 
