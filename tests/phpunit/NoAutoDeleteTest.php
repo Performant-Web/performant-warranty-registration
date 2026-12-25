@@ -10,7 +10,12 @@ namespace Performant\WarrantyRegistration\Tests;
 
 use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Plugin;
+use Performant\WarrantyRegistration\Registration\Repository;
+use Performant\WarrantyRegistration\Registration\Table;
+use Performant\WarrantyRegistration\Tests\Registration\RepositoryTest;
 use WP_UnitTestCase;
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- the test sets up its own table.
 
 /**
  * Covers the absence of any scheduled job of ours.
@@ -40,6 +45,27 @@ class NoAutoDeleteTest extends WP_UnitTestCase {
 				$this->assertStringNotContainsString( 'perfwarranty', $action->get_hook() . ' ' . $action->get_group() );
 			}
 		}
+	}
+
+	public function test_old_rows_survive_the_hooks_that_run_on_their_own(): void {
+		global $wpdb;
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+		$wpdb->query( 'DROP TABLE IF EXISTS `' . Table::name() . '`' );
+		Table::create();
+		Plugin::boot();
+		$ids = array();
+		foreach ( array( 'A', 'B' ) as $key ) {
+			$ids[] = Repository::insert( RepositoryTest::row( array( 'serial_key' => $key ) ) );
+		}
+		$wpdb->query( 'UPDATE `' . Table::name() . "` SET created_gmt = '2000-01-01 00:00:00'" );
+		$this->keep_only_our_callbacks( 'admin_init' );
+		do_action( 'init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
+		do_action( 'admin_init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
+		do_action( 'wp_scheduled_delete' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
+		$this->assertSame( 2, Repository::count_all() );
+		$wpdb->query( 'DROP TABLE IF EXISTS `' . Table::name() . '`' );
+		$wpdb->query( 'COMMIT' );
 	}
 
 	/**
