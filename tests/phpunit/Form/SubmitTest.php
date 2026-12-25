@@ -88,6 +88,11 @@ class SubmitTest extends WP_UnitTestCase {
 				++$fired;
 			}
 		);
+		// SPEC §10: the budget does not count wp_mail(), so no mail filter of the dev stack runs; and
+		// on a real request the autoloaded options are already in memory.
+		remove_all_filters( 'pre_wp_mail' );
+		add_filter( 'pre_wp_mail', '__return_true' );
+		wp_load_alloptions();
 		global $wpdb;
 		$before = $wpdb->num_queries;
 		$result = Submit::process( $this->input() );
