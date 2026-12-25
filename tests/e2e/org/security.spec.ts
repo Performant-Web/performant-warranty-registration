@@ -8,9 +8,10 @@ import { setPluginStatus } from '../utils/main-flow';
 // refusals: anonymous, a subscriber with their own valid nonce, and the administrator with a missing
 // or wrong one. tests/e2e/fixtures/security-probe.php lists our hooks and routes, and gives a user's
 // own nonce for an action (`nonce_for`).
-const REST: string[] = [];
+// Both are public by design (SPEC §9, §13): no capability or nonce refusal to check.
+const REST: string[] = [ '/performant-warranty/v1', '/performant-warranty/v1/registrations' ];
 const AJAX: string[] = [];
-const ADMIN_POST: string[] = [];
+const ADMIN_POST: string[] = [ 'admin_post_nopriv_perfwarranty_submit', 'admin_post_perfwarranty_submit' ];
 
 type Probe = { ajax: string[]; admin_post: string[]; rest: string[]; nonce: string };
 
