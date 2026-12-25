@@ -1,0 +1,47 @@
+/* Warranty Registration form (SPEC F1). Colours and fonts come from the theme. */
+
+.perfwarranty-form {
+	display: grid;
+	gap: 1em;
+	max-inline-size: 40em;
+}
+
+.perfwarranty-field {
+	display: grid;
+	gap: 0.25em;
+	margin: 0;
+}
+
+.perfwarranty-field input:not([type="checkbox"]) {
+	box-sizing: border-box;
+	inline-size: 100%;
+}
+
+.perfwarranty-ack {
+	display: block;
+}
+
+.perfwarranty-message {
+	margin-block: 0 1em;
+	padding-block: 0.5em;
+	padding-inline: 0.75em;
+	border-inline-start: 4px solid currentColor;
+}
+
+/* An author rule, so it overrides the hidden attribute's UA style after the no-JavaScript redirect. */
+.perfwarranty-message:target {
+	display: block;
+}
+
+.perfwarranty-form .perfwarranty-message {
+	margin-block: -0.5em 0;
+}
+
+/* The honeypot: off-screen, not display:none, so simple bots still fill it (F2). */
+.perfwarranty-hp {
+	position: absolute;
+	inset-inline-start: -9999px;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+}

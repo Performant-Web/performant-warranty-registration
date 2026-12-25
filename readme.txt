@@ -17,4 +17,5 @@ Performant Warranty Registration is in development and not yet released.
 
 = 0.1.0 =
 * In development.
+* The registration form's markup: the same for every visitor so a page cache can store it, with hidden messages, a honeypot field and the privacy checkbox. Its stylesheet loads only on a page with the form.
 * Uninstall removes the plugin's tables, options and transients on every site, unless "keep data on uninstall" is set. Deactivating removes nothing.
