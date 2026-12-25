@@ -7,6 +7,7 @@
 
 namespace Performant\WarrantyRegistration\Admin;
 
+use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Validator;
 
@@ -139,10 +140,15 @@ final class DetailScreen {
 		$items['created']    = array( __( 'Registered', 'performant-warranty-registration' ), self::when( (string) $row['created_gmt'] ) );
 		$items['ack']        = array( __( 'Privacy box ticked', 'performant-warranty-registration' ), self::when( (string) $row['ack_gmt'] ) );
 
+		// Looked up here, for the admin only; the visitor's request never reads an order (F6).
+		$items['order_ref'][2] = Orders::edit_url( (string) ( $row['order_ref'] ?? '' ) );
+
 		echo '<table class="widefat striped" style="max-width:40em"><tbody>';
 		foreach ( $items as $item ) {
 			$value = '' === $item[1] ? '—' : $item[1];
-			echo '<tr><th scope="row">' . esc_html( $item[0] ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
+			$url   = $item[2] ?? '';
+			$cell  = '' === $url ? esc_html( $value ) : '<a href="' . esc_url( $url ) . '">' . esc_html( $value ) . '</a>';
+			echo '<tr><th scope="row">' . esc_html( $item[0] ) . '</th><td>' . $cell . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 		}
 		echo '</tbody></table>';
 	}

@@ -9,6 +9,7 @@ namespace Performant\WarrantyRegistration\Form;
 
 use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Lifecycle;
+use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Validator;
 use Performant\WarrantyRegistration\Spam\Guard;
@@ -67,8 +68,11 @@ final class Submit {
 
 		$allowed = array_flip( array_merge( Validator::FIELDS, array( 'dealer_id' ) ) );
 		$input   = array_intersect_key( $input, $allowed );
-		// The form has no order number field until Links\Orders (F6).
-		$hidden = array_merge( Settings::hidden_fields(), array( 'order_ref' ) );
+		// Without WooCommerce the form has no order number field, so a posted one is dropped (F6).
+		$hidden = Settings::hidden_fields();
+		if ( ! Orders::available() ) {
+			$hidden[] = 'order_ref';
+		}
 
 		$result = Validator::validate( $input, $hidden );
 		if ( $result['errors'] ) {

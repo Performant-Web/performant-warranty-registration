@@ -7,6 +7,7 @@
 
 namespace Performant\WarrantyRegistration\Admin;
 
+use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Repository;
 use WP_List_Table;
 
@@ -220,6 +221,19 @@ final class ListTable extends WP_List_Table {
 		foreach ( $this->duplicates[ $item['id'] ] ?? array() as $other ) {
 			/* translators: %d: id of the other registration. */
 			$html .= '<br /><small>' . esc_html( sprintf( __( 'Same serial as #%d', 'performant-warranty-registration' ), $other ) ) . '</small>';
+		}
+		return $html;
+	}
+
+	/**
+	 * The dealer and, when its order number names a WooCommerce order, "Order found".
+	 *
+	 * @param array<string,mixed> $item Row.
+	 */
+	protected function column_dealer_name( $item ): string {
+		$html = esc_html( (string) ( $item['dealer_name'] ?? '' ) );
+		if ( '' !== (string) ( $item['order_ref'] ?? '' ) && null !== Orders::find( (string) $item['order_ref'] ) ) {
+			$html .= '<br /><small>' . esc_html__( 'Order found', 'performant-warranty-registration' ) . '</small>';
 		}
 		return $html;
 	}

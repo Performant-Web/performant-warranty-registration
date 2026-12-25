@@ -8,6 +8,7 @@
 namespace Performant\WarrantyRegistration\Form;
 
 use Performant\WarrantyRegistration\Core\Settings;
+use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Validator;
 
 /**
@@ -24,10 +25,10 @@ final class Renderer {
 
 	public const SCRIPT = 'perfwarranty-form';
 
-	/** Fields the form never prints itself; Links\Orders adds the order number (F6). */
+	/** Fields the form never prints in the loop; the order number goes after the dealer, only with WooCommerce (F6). */
 	private const LEFT_OUT = array( 'order_ref', 'ack' );
 
-	private const OPTIONAL = array( 'phone' );
+	private const OPTIONAL = array( 'phone', 'order_ref' );
 
 	private const TYPES = array(
 		'purchase_date' => 'date',
@@ -169,10 +170,12 @@ final class Renderer {
 	private static function fields( array $hidden, string $sfx ): string {
 		$html = '';
 		foreach ( Validator::FIELDS as $field ) {
-			if ( in_array( $field, self::LEFT_OUT, true ) || in_array( $field, $hidden, true ) ) {
-				continue;
+			if ( ! in_array( $field, self::LEFT_OUT, true ) && ! in_array( $field, $hidden, true ) ) {
+				$html .= self::field( $field, $sfx );
 			}
-			$html .= self::field( $field, $sfx );
+			if ( 'dealer' === $field && Orders::available() && ! in_array( 'order_ref', $hidden, true ) ) {
+				$html .= self::field( 'order_ref', $sfx );
+			}
 		}
 		return $html;
 	}
@@ -232,6 +235,7 @@ final class Renderer {
 			'name'          => __( 'Enter your name (at most 120 characters).', 'performant-warranty-registration' ),
 			'email'         => __( 'Enter a valid email address (at most 190 characters).', 'performant-warranty-registration' ),
 			'phone'         => __( 'The phone number can have at most 40 characters.', 'performant-warranty-registration' ),
+			'order_ref'     => __( 'The order number can have at most 40 characters.', 'performant-warranty-registration' ),
 			'ack'           => __( 'Tick the box to agree that your details are stored.', 'performant-warranty-registration' ),
 		);
 		return sprintf(
