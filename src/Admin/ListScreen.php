@@ -7,6 +7,7 @@
 
 namespace Performant\WarrantyRegistration\Admin;
 
+use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
 
@@ -47,6 +48,7 @@ final class ListScreen {
 	 * Runs before output: carries out a confirmed delete and goes back to the list.
 	 */
 	public static function load(): void {
+		Lifecycle::maybe_upgrade();
 		if ( ! self::is_post() || ! isset( $_POST['perfwarranty_confirm'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only a presence check; delete_confirmed() verifies the nonce.
 			return;
 		}
