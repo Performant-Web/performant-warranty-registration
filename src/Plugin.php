@@ -38,6 +38,8 @@ final class Plugin {
 		add_action( 'perfwarranty_registered', array( Mail\Receipt::class, 'send' ) );
 		add_action( 'perfwarranty_registered', array( Mail\OwnerNotice::class, 'send' ) );
 
+		add_action( 'admin_menu', array( Admin\ListScreen::class, 'register_menu' ) );
+
 		/**
 		 * Fires once the plugin has booted.
 		 */

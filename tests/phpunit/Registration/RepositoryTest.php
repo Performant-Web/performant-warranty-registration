@@ -161,6 +161,69 @@ class RepositoryTest extends WP_UnitTestCase {
 		$this->assertTrue( Repository::is_full() );
 	}
 
+	/**
+	 * Insert rows with ids 1..n, newest last.
+	 *
+	 * @param int $count Rows.
+	 */
+	private function fill( int $count ): void {
+		for ( $i = 1; $i <= $count; $i++ ) {
+			Repository::insert(
+				self::row(
+					array(
+						'serial'     => 'S-' . $i,
+						'serial_key' => 'S' . $i,
+						'email'      => 'user' . $i . '@example.com',
+					)
+				)
+			);
+		}
+	}
+
+	public function test_search_pages_newest_first(): void {
+		$this->fill( 30 );
+		$one = Repository::search( array( 'page' => 1 ) );
+		$two = Repository::search( array( 'page' => 2 ) );
+		$this->assertCount( 25, $one );
+		$this->assertCount( 5, $two );
+		$this->assertSame( 30, $one[0]['id'] );
+		$this->assertSame( 6, $one[24]['id'] );
+		$asc = Repository::search( array( 'order' => 'asc' ) );
+		$this->assertSame( 1, $asc[0]['id'] );
+		$this->assertSame( 30, Repository::count_matching( array() ) );
+	}
+
+	public function test_search_by_status(): void {
+		$this->fill( 3 );
+		Repository::insert( self::row( array( 'serial_key' => 'S1' ) ) );
+		$rows = Repository::search( array( 'status' => 'needs_review' ) );
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 1, Repository::count_matching( array( 'status' => 'needs_review' ) ) );
+		$counts = Repository::status_counts();
+		$this->assertSame( 3, $counts['registered'] );
+		$this->assertSame( 1, $counts['needs_review'] );
+		$map = Repository::duplicate_map( $rows );
+		$this->assertSame( array( $rows[0]['id'] => array( 1 ) ), $map );
+	}
+
+	public function test_search_by_serial_and_email_prefix(): void {
+		Repository::insert( self::row( array( 'serial_key' => 'AB1234' ) ) );
+		Repository::insert(
+			self::row(
+				array(
+					'serial_key' => 'ZZ9',
+					'email'      => 'joann@example.com',
+				)
+			)
+		);
+		$this->assertCount( 1, Repository::search( array( 'search' => 'ab-123 4' ) ) );
+		$found = Repository::search( array( 'search' => 'ann@' ) );
+		$this->assertCount( 1, $found );
+		$this->assertSame( 'ann@example.com', $found[0]['email'] );
+		$this->assertSame( 1, Repository::count_matching( array( 'search' => 'ann@' ) ) );
+		$this->assertSame( array(), Repository::search( array( 'search' => "x' OR 1=1 -- %" ) ) );
+	}
+
 	public function test_missing_table_is_quiet(): void {
 		$this->drop();
 		ob_start();
