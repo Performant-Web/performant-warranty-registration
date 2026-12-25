@@ -10,6 +10,7 @@ namespace Performant\WarrantyRegistration\Form;
 use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Links\Orders;
+use Performant\WarrantyRegistration\Links\DealerLocator;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Validator;
 use Performant\WarrantyRegistration\Spam\Guard;
@@ -74,7 +75,7 @@ final class Submit {
 			$hidden[] = 'order_ref';
 		}
 
-		$result = Validator::validate( $input, $hidden );
+		$result = Validator::validate( $input, $hidden, null, DealerLocator::choices() ?? array() );
 		if ( $result['errors'] ) {
 			return new WP_Error(
 				'perfwarranty_invalid',

@@ -177,7 +177,7 @@ Code lives in namespace `Performant\WarrantyRegistration` under `src/`; the fron
 - [ ] Given a name that is `"><img src=x onerror=alert(1)>`, when the list or detail shows it, then it appears as text.
 
 **F6 Optional links: Dealer Locator and WooCommerce orders.** Components: `Links\DealerLocator`, `Links\Orders`.
-- [ ] Given Dealer Locator is active with dealers (up to 500), when the form shows the dealer field, then it is a choice of those dealers plus "Other" with a text box; the row stores the dealer's name and its id.
+- [x] Given Dealer Locator is active with dealers (up to 500), when the form shows the dealer field, then it is a choice of those dealers plus "Other" with a text box; the row stores the dealer's name and its id.
 - [ ] Given Dealer Locator is not active, or has more than 500 dealers, when the form shows the dealer field, then it is a text box only.
 - [ ] Given a stored dealer id whose dealer was later deleted, when the owner opens the row, then the name stored on the row shows and no error.
 - [ ] Given WooCommerce is active and the owner shows the order number field, when a registration includes a number that matches an order, then the detail screen links to that order and the list marks it; a number that matches nothing is stored as typed and is not an error.
