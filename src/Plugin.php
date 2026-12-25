@@ -40,6 +40,7 @@ final class Plugin {
 
 		add_action( 'admin_menu', array( Admin\ListScreen::class, 'register_menu' ) );
 		Admin\SettingsPanel::register();
+		Admin\DetailScreen::register();
 
 		/**
 		 * Fires once the plugin has booted.

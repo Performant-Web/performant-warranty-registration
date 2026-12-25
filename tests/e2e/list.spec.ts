@@ -33,4 +33,18 @@ test.describe( 'List screen', () => {
 		await page.getByRole( 'button', { name: 'Delete', exact: true } ).click();
 		await expect( page.getByText( '2 registrations deleted.' ) ).toBeVisible();
 	} );
+
+	test( 'open a needs_review row, set it to registered', async ( { page, requestUtils } ) => {
+		await setPluginStatus( requestUtils, 'active' );
+		registrations( 'remove' );
+		registrations( 'small' );
+		await page.goto( `${ OUR_SCREEN as string }&status=needs_review` );
+		await page.locator( 'tbody#the-list tr' ).first().locator( 'strong a' ).click();
+		await expect( page.getByText( 'Same serial as', { exact: true } ) ).toBeVisible();
+		await page.getByLabel( 'Status', { exact: true } ).selectOption( 'registered' );
+		await page.getByRole( 'button', { name: 'Update' } ).click();
+		await expect( page.getByText( 'Status updated.' ) ).toBeVisible();
+		await page.goto( OUR_SCREEN as string );
+		await expect( page.locator( '.subsubsub' ) ).toContainText( 'Needs review (0)' );
+	} );
 } );
