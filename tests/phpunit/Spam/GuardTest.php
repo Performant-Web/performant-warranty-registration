@@ -179,4 +179,31 @@ class GuardTest extends WP_UnitTestCase {
 		$hits = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE '%203.0.113.9%' OR option_value LIKE '%203.0.113.9%'" );
 		$this->assertSame( 0, (int) $hits );
 	}
+
+	public function test_site_limit_default_is_200(): void {
+		$this->assertSame( 200, Guard::site_limit() );
+	}
+
+	public function test_site_limit_is_clamped_to_at_least_one(): void {
+		foreach ( array( 0, -5 ) as $filtered ) {
+			add_filter(
+				'perfwarranty_rate_limit_site',
+				static function () use ( $filtered ) {
+					return $filtered;
+				}
+			);
+			$this->assertSame( 1, Guard::site_limit() );
+			remove_all_filters( 'perfwarranty_rate_limit_site' );
+		}
+	}
+
+	public function test_site_limit_uses_the_filtered_value(): void {
+		add_filter(
+			'perfwarranty_rate_limit_site',
+			static function () {
+				return 50;
+			}
+		);
+		$this->assertSame( 50, Guard::site_limit() );
+	}
 }

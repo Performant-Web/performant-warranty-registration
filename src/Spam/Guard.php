@@ -19,6 +19,9 @@ final class Guard {
 	private const TURNED_AWAY = 'perfwarranty_turned_away';
 	private const SITE_KEY    = 'perfwarranty_rl_site';
 
+	/** The default site-wide hourly limit (SPEC F2); the filter can change it, never below 1. */
+	public const SITE_DEFAULT = 200;
+
 	/**
 	 * Decide whether a submission goes on.
 	 *
@@ -33,7 +36,7 @@ final class Guard {
 		if ( Repository::is_full() ) {
 			return self::turn_away( 'cap' );
 		}
-		if ( self::window_count( self::SITE_KEY ) >= self::limit( 'site', 200 ) ) {
+		if ( self::window_count( self::SITE_KEY ) >= self::site_limit() ) {
 			return self::turn_away( 'site' );
 		}
 		if ( self::window_count( self::visitor_transient() ) >= self::limit( 'visitor', 5 ) ) {
@@ -116,6 +119,13 @@ final class Guard {
 			}
 		}
 		return $remote;
+	}
+
+	/**
+	 * The site-wide hourly limit after the site's filter, never below 1. Shown and enforced alike.
+	 */
+	public static function site_limit(): int {
+		return self::limit( 'site', self::SITE_DEFAULT );
 	}
 
 	/**

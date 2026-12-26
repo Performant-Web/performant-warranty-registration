@@ -171,6 +171,24 @@ class StatusTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Turned away this hour 4', $html );
 	}
 
+	public function test_site_limit_cause_names_the_clamped_limit(): void {
+		add_filter(
+			'perfwarranty_rate_limit_site',
+			static function () {
+				return 0;
+			}
+		);
+		set_transient(
+			'perfwarranty_turned_away',
+			array(
+				'hour' => gmdate( 'Y-m-d H' ),
+				'site' => 2,
+			),
+			HOUR_IN_SECONDS
+		);
+		$this->assertStringContainsString( 'The site-wide limit of 1 registrations an hour was reached; 2 were turned away.', $this->html() );
+	}
+
 	private function page( string $content, string $status = 'publish', array $extra = array() ): int {
 		return self::factory()->post->create(
 			array_merge(
