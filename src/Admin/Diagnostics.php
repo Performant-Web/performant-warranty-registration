@@ -186,12 +186,7 @@ final class Diagnostics {
 	 * @return array<string,string>
 	 */
 	private static function site(): array {
-		$plugins = array();
-		foreach ( (array) get_option( 'active_plugins', array() ) as $file ) {
-			$path      = WP_PLUGIN_DIR . '/' . $file;
-			$data      = is_readable( $path ) ? get_file_data( $path, self::PLUGIN_HEADERS ) : array();
-			$plugins[] = ( $data['n'] ?? '' ) ? $data['n'] . ' ' . ( $data['v'] ?? '' ) : (string) $file;
-		}
+		$plugins  = self::active_plugins();
 		$theme    = wp_get_theme();
 		$problems = array();
 		foreach ( Header::checks() as $check ) {
@@ -202,5 +197,33 @@ final class Diagnostics {
 			'Theme'             => $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ),
 			'Problems detected' => array() === $problems ? 'none' : implode( ' | ', $problems ),
 		);
+	}
+
+	/**
+	 * This site's plugins, then on multisite the network-active ones it does not already list.
+	 *
+	 * @return string[]
+	 */
+	private static function active_plugins(): array {
+		$local   = (array) get_option( 'active_plugins', array() );
+		$plugins = array_map( static fn( $file ): string => self::plugin_label( (string) $file ), $local );
+		if ( is_multisite() ) {
+			$network = array_diff( array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ), $local );
+			foreach ( $network as $file ) {
+				$plugins[] = self::plugin_label( (string) $file ) . ' (network)';
+			}
+		}
+		return $plugins;
+	}
+
+	/**
+	 * "Name Version" from the plugin header, or the file name when the header cannot be read.
+	 *
+	 * @param string $file Plugin file, relative to the plugins directory.
+	 */
+	private static function plugin_label( string $file ): string {
+		$path = WP_PLUGIN_DIR . '/' . $file;
+		$data = is_readable( $path ) ? get_file_data( $path, self::PLUGIN_HEADERS ) : array();
+		return ( $data['n'] ?? '' ) ? $data['n'] . ' ' . ( $data['v'] ?? '' ) : $file;
 	}
 }

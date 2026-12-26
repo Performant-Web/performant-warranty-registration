@@ -80,6 +80,41 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Repair', $text );
 	}
 
+	public function test_network_active_plugin_is_listed_once_on_multisite(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only: the network option is read only on multisite.' );
+		}
+		$ours = plugin_basename( PERFWARRANTY_FILE );
+		update_site_option( 'active_sitewide_plugins', array( $ours => time() ) );
+		$this->assertSame( 1, substr_count( Diagnostics::text(), '(network)' ) );
+		$this->assertStringContainsString( 'Performant Warranty Registration ', Diagnostics::text() );
+
+		update_option( 'active_plugins', array( $ours ) );
+		$this->assertSame( 0, substr_count( Diagnostics::text(), '(network)' ), 'A plugin already active on this site is not listed twice.' );
+	}
+
+	public function test_network_option_not_read_on_single_site(): void {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Single site only: on multisite the network option is read.' );
+		}
+		$called = 0;
+		add_filter(
+			'pre_site_option_active_sitewide_plugins',
+			static function ( $value ) use ( &$called ) {
+				++$called;
+				return $value;
+			}
+		);
+		Diagnostics::text();
+		$this->assertSame( 0, $called );
+	}
+
+	public function test_site_health_has_one_field_per_label(): void {
+		$facts  = ( new \ReflectionMethod( Diagnostics::class, 'facts' ) )->invoke( null );
+		$fields = Diagnostics::debug_information( array() )['performant-warranty-registration']['fields'];
+		$this->assertCount( count( $facts ), $fields, 'Two labels share one sanitize_key() key, so one is lost.' );
+	}
+
 	public function test_site_health_section_and_no_http(): void {
 		$calls = 0;
 		add_filter(
