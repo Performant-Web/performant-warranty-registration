@@ -2,11 +2,14 @@ import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 import { setPluginStatus } from './utils/main-flow';
 import { registrations, siteCookies, browserStorage, requestLog } from './utils/lab';
 import { fillForm, rowsFor } from './utils/form';
+import { wpCli } from './utils/debug-log';
 
 // The visitor's main flow (SPEC F1): the form answers in place with JavaScript and by redirect without it.
 for ( const js of [ true, false ] ) {
 	test.describe( `Registration form, JavaScript ${ js ? 'on' : 'off' }`, () => {
 		test.beforeEach( async ( { requestUtils } ) => {
+			// The visitor limit is 5 an hour (SPEC F2, #42); earlier specs on this run's one address used it up.
+			wpCli( 'transient delete --all' );
 			await setPluginStatus( requestUtils, 'active' );
 		} );
 		test.afterAll( () => registrations( 'remove' ) );
