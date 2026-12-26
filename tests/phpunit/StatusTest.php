@@ -28,6 +28,7 @@ class StatusTest extends WP_UnitTestCase {
 		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
 		$this->drop();
+		$this->clear_posts();
 		Table::repair();
 		delete_option( Receipt::ERROR_OPTION );
 		delete_transient( 'perfwarranty_turned_away' );
@@ -45,6 +46,20 @@ class StatusTest extends WP_UnitTestCase {
 		delete_transient( 'perfwarranty_turned_away' );
 		$wpdb->query( 'COMMIT' );
 		parent::tear_down();
+	}
+
+	private function clear_posts(): void {
+		$all = get_posts(
+			array(
+				'post_type'   => 'any',
+				'post_status' => 'any',
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $all as $id ) {
+			wp_delete_post( (int) $id, true );
+		}
 	}
 
 	private function drop(): void {
@@ -154,6 +169,60 @@ class StatusTest extends WP_UnitTestCase {
 		$html = $this->html();
 		$this->assertStringContainsString( 'The site-wide limit of 200 registrations an hour was reached; 4 were turned away.', $html );
 		$this->assertStringContainsString( 'Turned away this hour 4', $html );
+	}
+
+	private function page( string $content, string $status = 'publish', array $extra = array() ): int {
+		return self::factory()->post->create(
+			array_merge(
+				array(
+					'post_type'    => 'page',
+					'post_status'  => $status,
+					'post_content' => $content,
+				),
+				$extra
+			)
+		);
+	}
+
+	public function test_no_published_content_shows_the_shortcode_line(): void {
+		$html = $this->html();
+		$this->assertStringContainsString( 'on any published page yet', $html );
+		$this->assertStringContainsString( 'value="[performant_warranty_form]"', $html );
+		$this->assertStringContainsString( '#add-the-form', $html );
+	}
+
+	public function test_published_page_with_block_shows_no_line(): void {
+		$this->page( '<!-- wp:performant/warranty-form /-->' );
+		$this->assertStringNotContainsString( 'on any published page', $this->html() );
+	}
+
+	public function test_published_post_with_shortcode_shows_no_line(): void {
+		$this->page( 'Hi [performant_warranty_form]', 'publish', array( 'post_type' => 'post' ) );
+		$this->assertStringNotContainsString( 'on any published page', $this->html() );
+	}
+
+	public function test_draft_with_block_shows_the_line(): void {
+		$this->page( '<!-- wp:performant/warranty-form /-->', 'draft' );
+		$this->assertStringContainsString( 'on any published page', $this->html() );
+	}
+
+	public function test_block_older_than_200_newer_posts_shows_the_line(): void {
+		global $wpdb;
+		$old = $this->page( '<!-- wp:performant/warranty-form /-->' );
+		$wpdb->update( $wpdb->posts, array( 'post_modified' => '2020-01-01 00:00:00' ), array( 'ID' => $old ) );
+		clean_post_cache( $old );
+		for ( $i = 0; $i < 200; $i++ ) {
+			$this->page( 'plain' );
+		}
+		$this->assertFalse( Header::form_placed() );
+	}
+
+	public function test_the_search_is_one_query(): void {
+		global $wpdb;
+		$this->page( 'plain' );
+		$before = $wpdb->num_queries;
+		Header::form_placed();
+		$this->assertLessThanOrEqual( 1, $wpdb->num_queries - $before );
 	}
 
 	public function test_healthy_is_green_with_counts(): void {
