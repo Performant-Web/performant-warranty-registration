@@ -180,7 +180,7 @@ final class SettingsPanel {
 		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td>';
 		echo '<input type="' . esc_attr( $type ) . '" class="regular-text" name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '" value="' . esc_attr( $value ) . '" />';
 		if ( isset( $errors[ $name ] ) ) {
-			echo '<p class="description" style="color:#b32d2e" role="alert">' . esc_html( $errors[ $name ] ) . '</p>';
+			echo '<div class="notice notice-error inline"><p class="description perfwarranty-field-error" role="alert"><span class="dashicons dashicons-warning" aria-hidden="true"></span> ' . esc_html( $errors[ $name ] ) . '</p></div>';
 		}
 		echo '</td></tr>';
 	}
