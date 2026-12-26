@@ -103,4 +103,49 @@ class SettingsPanelTest extends WP_UnitTestCase {
 		}
 		$this->assertNotSame( '1', get_option( Settings::KEEP_OPTION ) );
 	}
+
+	public function test_failed_save_is_kept_and_shown_next_to_its_field_once(): void {
+		$this->as_role(
+			'administrator',
+			array(
+				'owner_notice' => '1',
+				'privacy_text' => 'Typed privacy text',
+			) + $this->base()
+		);
+		unset( $_POST['receipt'] );
+		$_REQUEST = $_POST;
+		add_filter(
+			'wp_redirect',
+			static function () {
+				throw new \RuntimeException( 'redirected' );
+			}
+		);
+		try {
+			SettingsPanel::handle();
+			$this->fail( 'Expected a redirect.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'redirected', $e->getMessage() );
+		}
+		$_POST = array();
+
+		ob_start();
+		SettingsPanel::render();
+		$html = ob_get_clean();
+		$this->assertMatchesRegularExpression( '/name="owner_email"[^>]*\/>\s*<div class="notice notice-error inline"><p class="description perfwarranty-field-error" role="alert">/', $html );
+		$this->assertStringContainsString( 'value="Typed privacy text"', $html );
+		$this->assertStringContainsString( 'name="owner_notice"', $html );
+		$this->assertDoesNotMatchRegularExpression( '/name="receipt"[^>]*checked/', $html );
+
+		ob_start();
+		SettingsPanel::render();
+		$again = ob_get_clean();
+		$this->assertStringNotContainsString( 'perfwarranty-field-error', $again );
+		$this->assertStringNotContainsString( 'Typed privacy text', $again );
+	}
+
+	public function test_rendered_panel_has_no_style_attribute(): void {
+		ob_start();
+		SettingsPanel::render();
+		$this->assertStringNotContainsString( ' style=', ob_get_clean() );
+	}
 }

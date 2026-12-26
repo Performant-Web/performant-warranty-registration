@@ -96,6 +96,12 @@ class DetailScreenTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_detail_has_no_style_attribute(): void {
+		$this->as_role( 'administrator' );
+		$id = Repository::insert( RepositoryTest::row() );
+		$this->assertStringNotContainsString( ' style=', $this->html( $id ) );
+	}
+
 	public function test_empty_optional_fields_show_a_dash(): void {
 		$this->as_role( 'administrator' );
 		$id = Repository::insert( RepositoryTest::row() );
