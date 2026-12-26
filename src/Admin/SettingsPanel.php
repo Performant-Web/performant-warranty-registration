@@ -34,19 +34,28 @@ final class SettingsPanel {
 		$result = self::save_request();
 		$args   = array( 'settings-saved' => '1' );
 		if ( $result instanceof WP_Error ) {
-			set_transient(
-				self::error_key(),
-				array(
-					'field'   => (string) ( $result->get_error_data()['field'] ?? '' ),
-					'message' => $result->get_error_message(),
-					'input'   => self::posted(),
-				),
-				60
-			);
+			self::remember_error( $result );
 			$args = array( 'settings-error' => '1' );
 		}
 		wp_safe_redirect( add_query_arg( $args, ListScreen::url() ), 303 );
 		exit;
+	}
+
+	/**
+	 * Keep the failed save and the typed input for this user's next screen, for 60 s.
+	 *
+	 * @param WP_Error $result The save error, with the field in its data.
+	 */
+	public static function remember_error( WP_Error $result ): void {
+		set_transient(
+			self::error_key(),
+			array(
+				'field'   => (string) ( $result->get_error_data()['field'] ?? '' ),
+				'message' => $result->get_error_message(),
+				'input'   => self::posted(),
+			),
+			60
+		);
 	}
 
 	/**
@@ -180,7 +189,7 @@ final class SettingsPanel {
 		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td>';
 		echo '<input type="' . esc_attr( $type ) . '" class="regular-text" name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '" value="' . esc_attr( $value ) . '" />';
 		if ( isset( $errors[ $name ] ) ) {
-			echo '<p class="description" style="color:#b32d2e" role="alert">' . esc_html( $errors[ $name ] ) . '</p>';
+			echo '<div class="notice notice-error inline"><p class="description perfwarranty-field-error" role="alert"><span class="dashicons dashicons-warning" aria-hidden="true"></span> ' . esc_html( $errors[ $name ] ) . '</p></div>';
 		}
 		echo '</td></tr>';
 	}

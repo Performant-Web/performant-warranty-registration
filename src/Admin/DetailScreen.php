@@ -143,7 +143,7 @@ final class DetailScreen {
 		// Looked up here, for the admin only; the visitor's request never reads an order (F6).
 		$items['order_ref'][2] = Orders::edit_url( (string) ( $row['order_ref'] ?? '' ) );
 
-		echo '<table class="widefat striped" style="max-width:40em"><tbody>';
+		echo '<table class="widefat striped"><tbody>';
 		foreach ( $items as $item ) {
 			$value = '' === $item[1] ? '—' : $item[1];
 			$url   = $item[2] ?? '';
