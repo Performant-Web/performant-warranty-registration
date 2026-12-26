@@ -174,6 +174,7 @@ final class Repository {
 		global $wpdb;
 		$clean = array();
 		foreach ( $ids as $id ) {
+			$id = (int) $id;
 			if ( $id > 0 ) {
 				$clean[ $id ] = $id;
 			}

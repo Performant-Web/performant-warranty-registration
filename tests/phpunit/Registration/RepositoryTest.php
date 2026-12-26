@@ -96,8 +96,13 @@ class RepositoryTest extends WP_UnitTestCase {
 		$id    = Repository::insert( $row );
 		$found = Repository::find( $id );
 		$this->assertSame( str_repeat( 'm', 120 ), $found['model'] );
+		$this->assertSame( str_repeat( 's', 80 ), $found['serial'] );
+		$this->assertSame( str_repeat( 'S', 80 ), $found['serial_key'] );
 		$this->assertSame( str_repeat( 'd', 160 ), $found['dealer_name'] );
+		$this->assertSame( str_repeat( 'n', 120 ), $found['name'] );
+		$this->assertSame( str_repeat( 'e', 180 ) . '@a.com', $found['email'] );
 		$this->assertSame( str_repeat( '1', 40 ), $found['phone'] );
+		$this->assertSame( str_repeat( 'o', 40 ), $found['order_ref'] );
 	}
 
 	public function test_missing_optionals_and_no_ip(): void {
@@ -136,6 +141,13 @@ class RepositoryTest extends WP_UnitTestCase {
 		$this->assertSame( 2, Repository::delete( array( $a, $b, $a, 0, -3 ) ) );
 		$this->assertNotNull( Repository::find( $c ) );
 		$this->assertSame( 1, Repository::count_all() );
+	}
+
+	public function test_delete_casts_each_id_to_an_integer(): void {
+		$this->fill( 7 );
+		$this->assertSame( 1, Repository::delete( array( '7', 7.0, 'abc', -1 ) ) );
+		$this->assertNull( Repository::find( 7 ) );
+		$this->assertSame( 6, Repository::count_all() );
 	}
 
 	public function test_delete_of_1200_ids_runs_three_statements(): void {

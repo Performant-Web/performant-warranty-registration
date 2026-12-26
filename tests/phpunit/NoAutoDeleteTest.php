@@ -22,6 +22,13 @@ use WP_UnitTestCase;
  */
 class NoAutoDeleteTest extends WP_UnitTestCase {
 
+	public function tear_down(): void {
+		global $wpdb;
+		$wpdb->query( 'DROP TABLE IF EXISTS `' . Table::name() . '`' );
+		$wpdb->query( 'COMMIT' );
+		parent::tear_down();
+	}
+
 	public function test_no_cron_event_or_scheduled_action_of_ours(): void {
 		Lifecycle::activate( is_multisite() );
 		Plugin::boot();
