@@ -11,7 +11,47 @@ Let customers register what they bought. You keep a searchable list and a CSV ex
 
 == Description ==
 
-Performant Warranty Registration is in development and not yet released.
+Performant Warranty Registration lets customers register a product with a serial number registration form. It keeps a warranty list on your own site, with a search, status for each registration and a CSV export of the list. It needs no account, WooCommerce or any other plugin.
+
+* A product registration form, added as the "Warranty registration form" block or the `[performant_warranty_form]` shortcode.
+* A duplicate serial number for the same model is flagged "Needs review" for you. The customer sees the normal confirmation.
+* Tools → Warranty Registrations: search by serial or email, change a status, delete rows after a confirmation, and export registrations to CSV.
+* The customer gets a plain-text receipt of what they entered. You can also turn on an owner notice, sent to an address you choose.
+* WordPress's Export and Erase Personal Data tools cover registrations, matched by email address.
+* Spam protection: a hidden honeypot field, and a limit on how many registrations one visitor and the whole site can send each hour.
+* Optional: with WooCommerce, the form asks for an order number and the registration links to that order. With Performant Dealer Locator, the dealer field lists your dealers.
+
+== Installation ==
+
+1. Install and activate Performant Warranty Registration. There is nothing else to set up.
+2. Add the "Warranty registration form" block to a page. In the classic editor, Elementor, Oxygen or a text widget, add the shortcode `[performant_warranty_form]` instead.
+3. Find the registrations under Tools → Warranty Registrations.
+
+== FAQ ==
+
+= Why was a customer told "Too many registrations right now. Please try again later."? =
+
+One visitor can send 5 registrations an hour, and the whole site 200 an hour. Both limits can be changed with the `perfwarranty_rate_limit_visitor` and `perfwarranty_rate_limit_site` filters. Visitors behind one office or mobile network share an address, so they share a limit.
+
+= Why does a phone number start with an apostrophe in the CSV? =
+
+A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@`, or with a tab or carriage return, as a formula. The export puts a quote in front of such a cell so it is read as text. A phone number beginning with `+` therefore appears as `'+...`.
+
+= Does it work with page caching? =
+
+Yes. The form has no value that differs from one visitor to the next, so a page cache can store it.
+
+= Are duplicates blocked? =
+
+No. A registration with the same serial number and model as an earlier one is marked "Needs review" in the list. The customer sees the normal confirmation: "Thank you. Your registration has been received."
+
+= Is anything deleted automatically? =
+
+Never. A registration is removed only when you delete it, when a WordPress erase request removes it, or when the plugin is uninstalled with "Keep registrations and settings when the plugin is deleted" not ticked.
+
+= What happens when I deactivate the plugin? =
+
+Nothing is removed. Registrations and settings stay. The block prints nothing, and the shortcode shows as its own text until you activate the plugin again.
 
 == Changelog ==
 
