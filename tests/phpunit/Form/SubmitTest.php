@@ -96,9 +96,18 @@ class SubmitTest extends WP_UnitTestCase {
 		wp_load_alloptions();
 		// The schema version is stored once the plugin is active; a submit then only reads it.
 		Lifecycle::activate( false );
+		$http = 0;
+		add_filter(
+			'pre_http_request',
+			static function ( $pre ) use ( &$http ) {
+				++$http;
+				return $pre;
+			}
+		);
 		global $wpdb;
 		$before = $wpdb->num_queries;
 		$result = Submit::process( $this->input() );
+		$this->assertSame( 0, $http, 'no HTTP request (Must never 1)' );
 		$this->assertLessThanOrEqual( 12, $wpdb->num_queries - $before, 'queries used' );
 		$this->assertIsArray( $result );
 		$this->assertSame( 1, $fired );
@@ -186,6 +195,59 @@ class SubmitTest extends WP_UnitTestCase {
 		foreach ( array( '203.0.113.9', 'LabAgent', 'bossuser', 'boss@example.org' ) as $needle ) {
 			$this->assertStringNotContainsString( $needle, $joined );
 		}
+	}
+
+	public function test_admin_post_stores_only_typed_values(): void {
+		$_SERVER['REMOTE_ADDR']     = '203.0.113.9';
+		$_SERVER['HTTP_USER_AGENT'] = 'LabAgent/1.0';
+		// The COMMIT in tear_down() keeps users, so this test uses its own login.
+		wp_set_current_user(
+			self::factory()->user->create(
+				array(
+					'role'       => 'administrator',
+					'user_login' => 'postboss',
+					'user_email' => 'postboss@example.org',
+				)
+			)
+		);
+		$return    = home_url( '/register/' );
+		$_POST     = $this->input( array( 'perfwarranty_return' => $return ) );
+		$location  = '';
+		$intercept = static function ( $to ) use ( &$location ) {
+			$location = $to;
+			throw new \RuntimeException( 'redirected' );
+		};
+		add_filter( 'wp_redirect', $intercept );
+		try {
+			Submit::handle_post();
+			$this->fail( 'handle_post() should redirect' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'redirected', $e->getMessage() );
+		} finally {
+			$_POST = array();
+		}
+		$this->assertSame( $return . '#perfwarranty-done', $location );
+		$rows = $this->rows();
+		$this->assertCount( 1, $rows );
+		$joined = implode( '|', $rows[0] );
+		foreach ( array( '203.0.113.9', 'LabAgent', 'postboss', 'postboss@example.org' ) as $needle ) {
+			$this->assertStringNotContainsString( $needle, $joined );
+		}
+	}
+
+	public function test_rest_honeypot_answers_success_and_stores_nothing(): void {
+		$fired = 0;
+		add_action(
+			'perfwarranty_registered',
+			static function () use ( &$fired ) {
+				++$fired;
+			}
+		);
+		$response = $this->rest( $this->input( array( 'perfwarranty_extra' => 'bot' ) ) );
+		$this->assertSame( 201, $response->get_status() );
+		$this->assertSame( array( 'message' => 'Thank you. Your registration has been received.' ), $response->get_data() );
+		$this->assertCount( 0, $this->rows() );
+		$this->assertSame( 0, $fired );
 	}
 
 	/**
