@@ -7,7 +7,10 @@
 
 namespace Performant\WarrantyRegistration\Tests;
 
+use Performant\WarrantyRegistration\Admin\ListScreen;
+use Performant\WarrantyRegistration\Form\Submit;
 use Performant\WarrantyRegistration\Lifecycle;
+use Performant\WarrantyRegistration\Registration\Table;
 use WP_UnitTestCase;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tests plant and inspect tables.
@@ -139,6 +142,51 @@ class LifecycleTest extends WP_UnitTestCase {
 		$ours = array_merge( $other, array( 'plugins' => array( plugin_basename( PERFWARRANTY_FILE ) ) ) );
 		Lifecycle::upgraded( null, $ours );
 		$this->assertSame( '1', get_option( 'perfwarranty_db_version' ) );
+	}
+
+	/**
+	 * A valid submission, for the submit path.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function valid_post(): array {
+		return array(
+			'model'         => 'X1',
+			'serial'        => 'SN-LC-1',
+			'purchase_date' => '2024-01-02',
+			'dealer'        => 'Shop',
+			'name'          => 'Ann',
+			'email'         => 'ann@example.com',
+			'ack'           => '1',
+		);
+	}
+
+	/**
+	 * A submission on a site whose schema is behind upgrades it first (SPEC §14, §10).
+	 */
+	public function test_a_submit_upgrades_a_schema_that_is_behind(): void {
+		$this->planted[] = Table::name();
+		delete_option( 'perfwarranty_db_version' );
+		Submit::process( $this->valid_post() );
+		$this->assertSame( (string) Lifecycle::schema_version(), get_option( 'perfwarranty_db_version' ) );
+		$this->assertTrue( $this->table_exists( Table::name() ) );
+	}
+
+	/**
+	 * Our own screen upgrades a schema that is behind before it loads (SPEC §14, §10).
+	 */
+	public function test_our_screen_upgrades_a_schema_that_is_behind(): void {
+		$this->planted[] = Table::name();
+		$admin           = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		delete_option( 'perfwarranty_db_version' );
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+
+		ListScreen::load();
+
+		unset( $_SERVER['REQUEST_METHOD'] );
+		$this->assertSame( (string) Lifecycle::schema_version(), get_option( 'perfwarranty_db_version' ) );
+		$this->assertTrue( $this->table_exists( Table::name() ) );
 	}
 
 	public function test_the_schema_version_is_the_highest_migration(): void {
