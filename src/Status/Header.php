@@ -9,6 +9,8 @@ namespace Performant\WarrantyRegistration\Status;
 
 use Performant\WarrantyRegistration\Admin\DetailScreen;
 use Performant\WarrantyRegistration\Admin\ListScreen;
+use Performant\WarrantyRegistration\Form\Block;
+use Performant\WarrantyRegistration\Form\Shortcode;
 use Performant\WarrantyRegistration\Mail\Receipt;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
@@ -108,6 +110,7 @@ final class Header {
 			echo '<div class="notice notice-success inline" role="status"><p>' . esc_html__( 'Everything is working.', 'performant-warranty-registration' ) . '</p>';
 			self::counts();
 			echo '</div>';
+			self::placement();
 			return true;
 		}
 		$red = 'red' === $checks[0]['level'];
@@ -122,7 +125,46 @@ final class Header {
 			self::counts();
 		}
 		echo '</div>';
+		if ( ! $red ) {
+			self::placement();
+		}
 		return ! $red;
+	}
+
+	/**
+	 * Whether a published post holds the form, as the block or the shortcode (SPEC F8).
+	 *
+	 * Bounded: the 200 most recently changed published posts of public types, one query.
+	 */
+	public static function form_placed(): bool {
+		$posts = get_posts(
+			array(
+				'post_type'              => array_values( get_post_types( array( 'public' => true ) ) ),
+				'post_status'            => 'publish',
+				'orderby'                => 'modified',
+				'order'                  => 'DESC',
+				'posts_per_page'         => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- the bound is the point (SPEC F8).
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+		foreach ( $posts as $post ) {
+			if ( has_block( Block::NAME, $post ) || has_shortcode( $post->post_content, Shortcode::TAG ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The amber line when the form is on no published page. Never red, never hides the list.
+	 */
+	private static function placement(): void {
+		if ( self::form_placed() ) {
+			return;
+		}
+		echo '<div class="notice notice-warning inline" role="status"><p>' . esc_html__( "The registration form isn't on any published page yet (checked the 200 most recently changed).", 'performant-warranty-registration' ) . ' ' . esc_html__( 'Add the Warranty registration block to a page, or paste this shortcode:', 'performant-warranty-registration' ) . ' <input type="text" readonly size="28" onfocus="this.select()" value="[' . esc_attr( Shortcode::TAG ) . ']" /> <a href="' . esc_url( self::GUIDE . '#add-the-form' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Learn more', 'performant-warranty-registration' ) . '</a></p></div>';
 	}
 
 	/**
