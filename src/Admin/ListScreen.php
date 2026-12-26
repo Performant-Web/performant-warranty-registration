@@ -187,7 +187,7 @@ final class ListScreen {
 		if ( '' !== ListTable::current_status() ) {
 			echo '<input type="hidden" name="status" value="' . esc_attr( ListTable::current_status() ) . '" />';
 		}
-		$table->search_box( __( 'Search serial or email', 'performant-warranty-registration' ), 'perfwarranty-search' );
+		$table->search_box( __( 'Search registrations', 'performant-warranty-registration' ), 'perfwarranty-search' );
 		echo '</form><form method="post" action="' . esc_url( self::url() ) . '">';
 		$table->display();
 		echo '</form>';

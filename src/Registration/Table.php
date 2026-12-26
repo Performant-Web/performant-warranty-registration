@@ -100,6 +100,8 @@ final class Table {
   PRIMARY KEY  (id),
   KEY serial_model (serial_key,model(100)),
   KEY email (email),
+  KEY name (name),
+  KEY model (model),
   KEY status_created (status,created_gmt)
 ) {$charset};";
 	}

@@ -193,7 +193,7 @@ final class Repository {
 
 	/**
 	 * One page of registrations, newest first unless asked otherwise. Search is by the serial key (equal)
-	 * or the start of the email, both indexed (SPEC §9).
+	 * or the start of the email, name or model, all indexed (SPEC §9).
 	 *
 	 * @param array<string,mixed> $args status, search, order (asc|desc), per_page, page.
 	 * @return array<int,array<string,mixed>>
@@ -331,7 +331,12 @@ final class Repository {
 		$term = isset( $args['search'] ) && is_string( $args['search'] ) ? trim( $args['search'] ) : '';
 		if ( '' !== $term ) {
 			$key   = Validator::serial_key( $term );
-			$parts = array( $wpdb->prepare( 'email LIKE %s', $wpdb->esc_like( $term ) . '%' ) );
+			$like  = $wpdb->esc_like( $term ) . '%';
+			$parts = array(
+				$wpdb->prepare( 'email LIKE %s', $like ),
+				$wpdb->prepare( 'name LIKE %s', $like ),
+				$wpdb->prepare( 'model LIKE %s', $like ),
+			);
 			if ( '' !== $key ) {
 				$parts[] = $wpdb->prepare( 'serial_key = %s', $key );
 			}

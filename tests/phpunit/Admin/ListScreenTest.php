@@ -115,7 +115,7 @@ class ListScreenTest extends WP_UnitTestCase {
 			}
 			return $sql;
 		};
-		foreach ( array( array(), array( 's' => 'L-000123' ), array( 's' => 'customer12@' ), array( 'status' => 'needs_review' ) ) as $get ) {
+		foreach ( array( array(), array( 's' => 'L-000123' ), array( 's' => 'customer12@' ), array( 's' => 'Lab Customer 123' ), array( 's' => 'Lab model 12' ), array( 'status' => 'needs_review' ) ) as $get ) {
 			$queries = array();
 			$_GET    = $get;
 			add_filter( 'query', $capture );

@@ -85,7 +85,7 @@ class TableTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_the_indexes_are_the_three_and_the_primary_key(): void {
+	public function test_the_indexes_are_the_five_and_the_primary_key(): void {
 		global $wpdb;
 		Lifecycle::activate( false );
 		$indexes = array();
@@ -100,6 +100,8 @@ class TableTest extends WP_UnitTestCase {
 					2 => 'model',
 				),
 				'email'          => array( 1 => 'email' ),
+				'name'           => array( 1 => 'name' ),
+				'model'          => array( 1 => 'model' ),
 				'status_created' => array(
 					1 => 'status',
 					2 => 'created_gmt',
