@@ -87,7 +87,7 @@ final class Header {
 				'cause'  => sprintf(
 					/* translators: 1: the hourly limit, 2: how many were turned away. */
 					__( 'The site-wide limit of %1$s registrations an hour was reached; %2$s were turned away.', 'performant-warranty-registration' ),
-					number_format_i18n( (int) apply_filters( 'perfwarranty_rate_limit_site', 200 ) ),
+					number_format_i18n( Guard::site_limit() ),
 					number_format_i18n( $turned['site'] )
 				),
 				'fix'    => __( 'If these are real customers, raise it with perfwarranty_rate_limit_site.', 'performant-warranty-registration' ),

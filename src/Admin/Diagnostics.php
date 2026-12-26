@@ -130,7 +130,7 @@ final class Diagnostics {
 			'Keep data'            => Settings::keep_data() ? 'yes' : 'no',
 			'Row cap'              => (string) Table::cap(),
 			'Visitor limit'        => (string) max( 1, (int) apply_filters( 'perfwarranty_rate_limit_visitor', 5 ) ),
-			'Site limit'           => (string) max( 1, (int) apply_filters( 'perfwarranty_rate_limit_site', 200 ) ),
+			'Site limit'           => (string) Guard::site_limit(),
 			'Trusted proxy header' => '' === $proxy ? 'none' : $proxy,
 		);
 	}
