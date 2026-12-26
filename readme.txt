@@ -15,7 +15,7 @@ Performant Warranty Registration lets customers register a product with a serial
 
 * A product registration form, added as the "Warranty registration form" block or the `[performant_warranty_form]` shortcode.
 * A duplicate serial number for the same model is flagged "Needs review" for you. The customer sees the normal confirmation.
-* Tools → Warranty Registrations: search by serial or email, change a status, delete rows after a confirmation, and export registrations to CSV.
+* Tools → Warranty Registrations: search by serial, email, name or model, change a status, delete rows after a confirmation, and export registrations to CSV.
 * The customer gets a plain-text receipt of what they entered. You can also turn on an owner notice, sent to an address you choose.
 * WordPress's Export and Erase Personal Data tools cover registrations, matched by email address.
 * Spam protection: a hidden honeypot field, and a limit on how many registrations one visitor and the whole site can send each hour.
@@ -67,5 +67,5 @@ Nothing is removed. Registrations and settings stay. The block prints nothing, a
 * Export CSV on the registrations list: every row matching the current view and search, streamed in batches, with a UTF-8 byte-order mark. Cells starting with =, +, - or @ (or a tab or carriage return) get a leading quote so a spreadsheet reads them as text.
 * Works with WooCommerce orders (optional): with WooCommerce active the form asks for an optional order number, and you see a link to that order on the registration. Nothing is read or shown to the customer; HPOS and block checkout are declared compatible.
 * Tools → Warranty Registrations: open one registration to see every field, the other rows with the same serial, change its status or delete it after a confirmation.
-* Tools → Warranty Registrations: the list of registrations with status views, search by serial or email, newest-first paging and bulk delete after a confirmation.
+* Tools → Warranty Registrations: the list of registrations with status views, search by serial, email, name or model, newest-first paging and bulk delete after a confirmation.
 * The owner's notice: off by default; when switched on with a valid address, one plain-text email per registration with every field, the status, the date and time and a link to the registration in the admin. A flagged duplicate's subject starts "[Needs review]". A failed send keeps the registration and records the error.

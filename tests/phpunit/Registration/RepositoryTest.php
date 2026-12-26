@@ -206,6 +206,49 @@ class RepositoryTest extends WP_UnitTestCase {
 		$this->assertSame( array( $rows[0]['id'] => array( 1 ) ), $map );
 	}
 
+	public function test_search_by_name_and_model_begins_with(): void {
+		Repository::insert( self::row( array( 'name' => 'Anna Lee' ) ) );
+		Repository::insert(
+			self::row(
+				array(
+					'name'       => 'Joann Roe',
+					'email'      => 'jo@example.com',
+					'serial_key' => 'Q2',
+					'model'      => 'AX1',
+				)
+			)
+		);
+		Repository::insert(
+			self::row(
+				array(
+					'serial_key' => 'Q3',
+					'name'       => 'Bob Roe',
+					'email'      => 'x1@example.org',
+					'model'      => 'X100',
+				)
+			)
+		);
+		Repository::insert(
+			self::row(
+				array(
+					'serial_key' => 'Q4',
+					'name'       => 'Cy Roe',
+					'email'      => 'q4@example.org',
+					'model'      => 'X1',
+				)
+			)
+		);
+		$found = Repository::search( array( 'search' => 'Ann' ) );
+		$this->assertCount( 1, $found );
+		$this->assertSame( 'Anna Lee', $found[0]['name'] );
+		$this->assertSame( 1, Repository::count_matching( array( 'search' => 'Ann' ) ) );
+		$models = wp_list_pluck( Repository::search( array( 'search' => 'X1' ) ), 'model' );
+		sort( $models );
+		$this->assertSame( array( 'X1', 'X100' ), $models );
+		$this->assertSame( 2, Repository::count_matching( array( 'search' => 'X1' ) ) );
+		$this->assertCount( 2, Repository::export_batch( array( 'search' => 'X1' ), 0, 50 ) );
+	}
+
 	public function test_search_by_serial_and_email_prefix(): void {
 		Repository::insert( self::row( array( 'serial_key' => 'AB1234' ) ) );
 		Repository::insert(

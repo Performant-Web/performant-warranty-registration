@@ -21,8 +21,8 @@ test.describe( 'List screen', () => {
 		await expect( page.locator( '.subsubsub' ) ).toContainText( 'All (30)' );
 		await expect( page.locator( '.subsubsub' ) ).toContainText( 'Needs review (1)' );
 
-		await page.getByRole( 'searchbox', { name: /Search serial or email/ } ).fill( 'ab-123 4' );
-		await page.getByRole( 'button', { name: /Search serial or email/ } ).click();
+		await page.getByRole( 'searchbox', { name: /Search registrations/ } ).fill( 'ab-123 4' );
+		await page.getByRole( 'button', { name: /Search registrations/ } ).click();
 		await expect( page.locator( 'tbody#the-list tr' ).first() ).toContainText( 'AB-1234' );
 
 		await page.goto( OUR_SCREEN as string );
