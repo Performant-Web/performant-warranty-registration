@@ -72,6 +72,15 @@ Public facts only. Figures are from the WordPress.org API and plugin pages read 
 | PDF warranty card or certificate | later | §7 |
 | Analytics | later | §7 |
 
+**v0.2 rows** (the later rows above, written out; the v0.1 rows stay as they are):
+
+| Their free version | Ours | Where |
+| --- | --- | --- |
+| Warranty length per product, expiry dates | **v0.2:** length in months per model (and a default), expiry worked out from the purchase date and shown to the owner; no reminders | F9 |
+| PDF warranty card or certificate | **v0.2:** a printable certificate page for the owner (browser print or "save as PDF"); a generated PDF file is not in v0.2 | F10 |
+| Analytics | **v0.2:** counts on our own screen, from our own table; no outside service | F11 |
+| Photo or video proof, file uploads | not in v0.2 (storage and new personal data; see the PR's "Decisions for Mike") | |
+
 ## 5. Search keywords
 
 | Field | Value |
@@ -115,6 +124,16 @@ All of it free.
 | Optional WooCommerce order link | Yes |
 | Delete one or many registrations | Yes |
 | Works behind a page cache | Yes |
+
+**In v0.2** (all free; each fits §6, needs no outside connection, no dependency and no new personal data):
+
+| Capability | In v0.2 |
+| --- | --- |
+| **v0.2** Warranty length per model, with a default; expiry date and "active / expired" shown on the detail screen, the list and the CSV | Yes (F9) |
+| **v0.2** Printable certificate for one registration, opened by the owner | Yes (F10) |
+| **v0.2** Insights: registrations per month, per status, top models | Yes (F11) |
+
+Still later, and not written into this SPEC until Mike decides: reminders before expiry (they contact registrants, §6.2), a list of valid serials to check against (needs a new table), file uploads, a generated PDF file, claim handling.
 
 **Not doing (v1), and why:**
 - Warranty length, expiry dates and reminders, PDF certificates, a list of valid serials to check against, claim handling: need decisions about terms and about contacting registrants; later.
@@ -199,6 +218,35 @@ Code lives in namespace `Performant\WarrantyRegistration` under `src/`; the fron
 - [ ] Given the form is not on any published page or post, when the screen opens, then it says so and shows the shortcode to copy. (Checked by a bounded search for the block and shortcode in published content, run when the owner opens the screen, at most 200 posts.)
 - [ ] Given a healthy install, when the screen opens, then it is green and shows: registrations today, this month, in total, and flagged.
 
+**F9 Warranty length and expiry (v0.2).** Components: `Warranty\Terms`, `Admin\TermsForm`. The owner sets a length in whole months (1 to 120) for a model, and an optional default for every other model. Rules live in the existing option `perfwarranty_settings` under `warranty_terms` (at most 200 rules; model matched trimmed and case-insensitive, exact). The expiry is worked out when shown: purchase date plus the months, clamped to the month's last day (31 Jan + 1 month = 28 Feb). Nothing about it is stored on a registration, so changing a rule changes every row at once, and no row is rewritten. Nothing is sent, scheduled or deleted when a warranty expires. The form does not show the expiry to the visitor (§6.9 and the receipt stays as F4 defines it). The editor is on the plugin's main screen, in the same place as the email switches, with `manage_options` and a nonce.
+- [ ] Given a rule of 24 months for model `X100` and a row for `x100 ` bought 2025-03-31, when the owner opens the row, then it shows the expiry 2027-03-31 and "Active" or "Expired" against today's date in the site's timezone.
+- [ ] Given a purchase on 2024-01-31 and a rule of 1 month, when shown, then the expiry is 2024-02-29.
+- [ ] Given a model with no rule and a default of 12 months, when shown, then the default applies; with neither, the screen shows "No warranty length set" and no error.
+- [ ] Given the owner saves a length of 0, 121, a fraction, text, or a 201st rule, when saved, then nothing is saved and the message names the problem.
+- [ ] Given the list, when it shows, then each row has an expiry cell computed from the rules; the list's search, order and queries are the same as in F5 (no new query per row).
+- [ ] Given a CSV export, when it runs, then it has two more columns, expiry and warranty state, written through `Export\CellEscaper`.
+- [ ] Given a user without `manage_options`, when they post the rules, then the answer is 403 and nothing is saved.
+- [ ] Given the rules are never set, when any screen opens, then it looks and behaves as in v0.1.
+- Empty state: the editor shows "No warranty lengths yet" and what a rule does. Error state: a save that fails keeps the old rules and says so.
+- Edge cases: a model name with right-to-left text or emoji; a purchase date on 29 February; a rule changed after rows exist (rows follow the new rule); the expiry date passes at midnight in a non-UTC timezone.
+
+**F10 Printable certificate (v0.2).** Components: `Admin\Certificate`. A button "Print certificate" on the detail screen opens one admin-only page for that registration: the site name, the model, serial, purchase date, dealer, registrant's name, registration date and, when F9 gives one, the expiry. The page has a print stylesheet; the owner prints it or saves it as a PDF with the browser. No PDF is made by us, and no file is written. It is never sent to the registrant and never reachable by a visitor.
+- [ ] Given a row, when the owner opens its certificate, then every value above shows as text, and the page carries only our own style (no outside font, image or script).
+- [ ] Given a row with a name of `"><img src=x onerror=alert(1)>`, when the certificate shows, then it appears as text.
+- [ ] Given a user without `manage_options`, or a logged-out visitor, when they request the certificate URL, then the answer is 403 and no data is returned; the action checks a nonce.
+- [ ] Given an id that does not exist, when requested, then the owner sees "Registration not found" and no error.
+- [ ] Given a row with no warranty length set, when the certificate shows, then the expiry line is left out.
+- Empty and error states: as for the detail screen (C3). Edge cases: the longest values in every field wrap and do not run off the page; a row whose dealer was deleted prints the stored name.
+
+**F11 Insights (v0.2).** Components: `Status\Insights`. A section on the plugin's main screen under the status header, for administrators only: registrations per month for the last 12 months, the count per status, and the ten most registered models. Counts only; no name, email or serial appears. The result is kept for one hour in a transient with a "Refresh" action, so opening the screen repeatedly costs no query.
+- [ ] Given rows over 14 months, when the owner opens the main screen, then the month counts cover the last 12 months in the site's timezone, and the status counts add up to the total.
+- [ ] Given the top models, when shown, then it lists at most ten, ties broken by name, and each model is output as text.
+- [ ] Given no rows, when the section opens, then it shows "Nothing to count yet" and no error.
+- [ ] Given the cached result is under an hour old, when the screen opens, then no insight query runs; "Refresh" runs it again.
+- [ ] Given a user without `manage_options`, when they call the refresh action, then the answer is 403 and the nonce is checked.
+- [ ] Given every flow of this feature, when it runs, then the outbound-request logger sees nothing.
+- Error state: when a query fails, the section says so and the rest of the screen still loads.
+
 ## 9. Design
 
 - **Components** (16, one job each; CORE C1–C14 excluded):
@@ -229,6 +277,9 @@ Code lives in namespace `Performant\WarrantyRegistration` under `src/`; the fron
 | Rate-limit counters | transients, one hour | | Yes |
 | Counters for "turned away" and the last mail error | transient or option, bounded to the last hour and last error | | Yes |
 
+- **v0.2 components** (continuing the list above; each has one job): 17. `Warranty\Terms`: read, validate and apply the length rules, work out the expiry. 18. `Admin\TermsForm`: the editor and its save action on the main screen. 19. `Admin\Certificate`: the printable page for one row. 20. `Status\Insights`: the counts of F11.
+- **v0.2 data.** No new table, column or index, and no migration. Rules go in the existing option `perfwarranty_settings` (key `warranty_terms`). The insights result is one transient, `perfwarranty_insights`, one hour, aggregate numbers only, removed on uninstall with the other transients. New filter: `perfwarranty_insights_ttl`. New admin-post actions: `perfwarranty_save_terms`, `perfwarranty_certificate`, `perfwarranty_refresh_insights`, each with `manage_options` and a nonce.
+
 - **Hooks and REST.** `POST /performant-warranty/v1/registrations`: public by design (visitors are not logged in), so it has no capability or nonce; the permission callback is explicit (`__return_true`, with a comment) and the guards of F2 and the validation of F1 apply. Its error shape is C4's. No other route. The export and delete actions use `admin-post.php` or the list screen with `manage_options` and a nonce. Actions: `perfwarranty_registered( $id )` after storing. Filters: `perfwarranty_row_cap`, `perfwarranty_rate_limit_visitor`, `perfwarranty_rate_limit_site`, `perfwarranty_trusted_proxy_header`, `perfwarranty_statuses`, `perfwarranty_receipt_message`, `perfwarranty_export_columns`. These names are a public API (STANDARDS N7).
 - **Admin UI.** One submenu, Tools → Warranty Registrations (STANDARDS N2), with a main screen (status header, the two email switches, the list) and a detail screen. Empty, loading and error states from C3. No notice outside our screen, no dashboard widget.
 - **Component → flows map.**
@@ -258,6 +309,16 @@ Ceilings are starting points. The developer confirms them on the first measureme
 | CSV export of 100,000 rows | batches of 500, no temp file, memory growth under 10 MB between the first and last batch | the large fixture |
 | Background work | none; there is no scheduled job | no cron event is registered (a test) |
 
+**v0.2 budget lines:**
+
+| Context | Budget | How measured |
+| --- | --- | --- |
+| Front-end pages, with or without the form | unchanged from the rows above: v0.2 adds +0 queries and 0 bytes to any front-end page, because nothing in v0.2 runs there | the same query count and request log |
+| Our admin list on 100,000 rows with expiry cells | no more queries than v0.1's 12 (the rules come from the settings option already loaded); ≤ 300 ms | the large fixture |
+| Main screen with Insights, cache cold, 100,000 rows | ≤ 5 extra queries, each by an index, ≤ 500 ms; with the cache warm, 0 extra queries | the large fixture |
+| Certificate page | ≤ 4 queries | a test on that request |
+| Background work | still none; the one-hour transient expires by itself, no cron event | the no-cron test |
+
 ## 11. Compatibility
 
 - Versions: `research/PRODUCTION_PROFILE.md` floors (WordPress 6.8, PHP 8.0) and matrix.
@@ -284,6 +345,18 @@ Ceilings are starting points. The developer confirms them on the first measureme
 | §6.3 | PHPUnit `NoAutoDeleteTest` | no scheduled event; nothing deletes rows over time |
 | §14 | upgrade suite; leftover scan | table and options gone after uninstall; kept when "keep data" |
 
+**v0.2 tests:**
+
+| Flow | Test (type, file) | Passes when |
+| --- | --- | --- |
+| F9 | PHPUnit `TermsTest` | month-end clamp, 29 February, case-insensitive model, default, no rule, bounds 1 to 120, 200-rule cap, timezone at midnight |
+| F9 | PHPUnit `CsvTest` (extended); Playwright `list.spec` (extended) | the two columns, escaped; the expiry cell; 403 on save for an editor |
+| F10 | PHPUnit `CertificateTest`; Playwright `certificate.spec` | all values as text, 403 for editor and visitor, nonce, missing id, no outside request |
+| F11 | PHPUnit `InsightsTest` | 12-month window, status sum, top ten and ties, empty state, cache and refresh, 403 |
+| §6.1, §6.2, §6.3 | org suite and `NoAutoDeleteTest` (re-run) | still no outside request, no extra email, no scheduled event, with v0.2 on |
+| §14 | upgrade suite (v0.1 to v0.2) | no migration runs, rows unchanged, transient gone after uninstall |
+
+
 Edge cases to test: empty list; 100,000 rows; a visitor with JavaScript off; two forms on one page; a form in a cached page; a registration with the maximum length in every field; right-to-left text; an editor and a subscriber calling the export; multisite activation on a new site; Dealer Locator deactivated after rows were stored; WooCommerce deactivated; `wp_mail` failing; clock in a non-UTC timezone near midnight (the purchase date is a date, not a time).
 
 ## 13. Privacy, security and outside connections
@@ -307,6 +380,9 @@ Edge cases to test: empty list; 100,000 rows; a visitor with JavaScript off; two
 2. **Block or shortcode output in a page with two forms:** whether the hidden messages need unique ids (one per form instance). Resolves: developer, by the F1 two-forms test. **Answered (#14):** yes; the first form keeps F1's ids and the n-th adds `-<n>` to every id (F1).
 3. **Whether to prefix an exported phone number's leading `+` with a quote** (F5), or leave a phone column as text some other way. Resolves: developer, by testing in the common spreadsheets; any other answer is a spec change.
 4. **Dealer Locator's post type and its public data** (F6): read through its documented functions only; the developer confirms they exist in the version then released. Resolves: developer.
+
+5. **(v0.2) Expiry filter and sort in the list:** the expiry is worked out when shown (F9), so the list cannot filter or sort by it without a stored column. Whether v0.2 needs that is decided by the first users' feedback; a column means a migration (see the PR's "Decisions for Mike"). Resolves: lead; approves: Mike.
+6. **(v0.2) Whether the month grouping of F11 is fast enough on the existing `status` plus `created_gmt` index** at 100,000 rows. Resolves: developer, by the large fixture; a new index is a spec change.
 
 ## 16. Sources
 
