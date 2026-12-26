@@ -272,18 +272,22 @@ class LifecycleTest extends WP_UnitTestCase {
 		$active = get_site_option( 'active_sitewide_plugins', array() );
 		update_site_option( 'active_sitewide_plugins', $active + array( $plugin => time() ) );
 
-		$site  = $this->create_site();
-		$table = $wpdb->get_blog_prefix( $site ) . 'perfwarranty_registrations';
-		$this->assertTrue( $this->table_exists( $table ), 'new site table' );
+		try {
+			$site  = $this->create_site();
+			$table = $wpdb->get_blog_prefix( $site ) . 'perfwarranty_registrations';
+			$this->assertTrue( $this->table_exists( $table ), 'new site table' );
 
-		wp_delete_site( $site );
-		$this->assertFalse( $this->table_exists( $table ), 'deleted site table' );
+			wp_delete_site( $site );
+			$this->assertFalse( $this->table_exists( $table ), 'deleted site table' );
 
-		$other = $this->create_site();
-		$names = $wpdb->get_blog_prefix( $other ) . 'perfwarranty_registrations';
-		$this->assertTrue( $this->table_exists( $names ) );
-		Lifecycle::uninstall();
-		$this->assertFalse( $this->table_exists( $names ), 'uninstall' );
-		update_site_option( 'active_sitewide_plugins', $active );
+			$other       = $this->create_site();
+			$other_table = $wpdb->get_blog_prefix( $other ) . 'perfwarranty_registrations';
+			$this->assertTrue( $this->table_exists( $other_table ), 'second site table' );
+			Lifecycle::uninstall();
+			$this->assertFalse( $this->table_exists( $other_table ), 'uninstall' );
+		} finally {
+			// Restored even when an assertion fails, so the failure doesn't leak into later tests.
+			update_site_option( 'active_sitewide_plugins', $active );
+		}
 	}
 }
