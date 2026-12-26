@@ -14,6 +14,7 @@ use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
 use Performant\WarrantyRegistration\Tests\Registration\RepositoryTest;
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use WP_UnitTestCase;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tests own their table.
@@ -33,8 +34,18 @@ class OrdersTest extends WP_UnitTestCase {
 		delete_option( Settings::OPTION );
 	}
 
+	/**
+	 * Orders made by a test: tear_down() commits, so they are deleted by hand.
+	 *
+	 * @var \WC_Order[]
+	 */
+	private array $orders = array();
+
 	public function tear_down(): void {
 		global $wpdb;
+		foreach ( $this->orders as $order ) {
+			$order->delete( true );
+		}
 		delete_option( 'woocommerce_custom_orders_table_enabled' );
 		$this->drop();
 		$wpdb->query( 'COMMIT' );
@@ -50,6 +61,13 @@ class OrdersTest extends WP_UnitTestCase {
 		if ( ! Orders::available() ) {
 			$this->markTestSkipped( 'WooCommerce is not active (start the stack with WOOCOMMERCE=on).' );
 		}
+	}
+
+	private function order(): \WC_Order {
+		$order = wc_create_order();
+		$order->save();
+		$this->orders[] = $order;
+		return $order;
 	}
 
 	private function detail( int $id ): string {
@@ -79,10 +97,14 @@ class OrdersTest extends WP_UnitTestCase {
 	 */
 	public function test_detail_links_an_existing_order( string $hpos ): void {
 		$this->need_woocommerce();
+		// WooCommerce's own switch for tests: other tests' orders may not be synced to both stores.
+		add_filter( 'wc_allow_changing_orders_storage_while_sync_is_pending', '__return_true' );
 		update_option( 'woocommerce_custom_orders_table_enabled', $hpos );
-		$order = wc_create_order();
-		$order->save();
+		// The option alone proves nothing: check WooCommerce really reads from the storage this case names.
+		$this->assertSame( 'yes' === $hpos, OrderUtil::custom_orders_table_usage_is_enabled() );
+		$order  = $this->order();
 		$number = (string) $order->get_id();
+		$this->assertStringContainsString( 'yes' === $hpos ? 'page=wc-orders' : 'post.php?post=', $order->get_edit_order_url() );
 
 		$plain = Repository::insert( RepositoryTest::row( array( 'order_ref' => $number ) ) );
 		$hash  = Repository::insert( RepositoryTest::row( array( 'order_ref' => '#' . $number ) ) );
@@ -96,15 +118,21 @@ class OrdersTest extends WP_UnitTestCase {
 		foreach ( array( 'ABC', '99999999', '' ) as $ref ) {
 			$id   = Repository::insert( RepositoryTest::row( array( 'order_ref' => $ref ) ) );
 			$html = $this->detail( $id );
-			$this->assertStringNotContainsString( 'post.php', $html );
-			$this->assertStringNotContainsString( 'wc-orders', $html );
+			// Not bare "post.php": the status form posts to admin-post.php.
+			$this->assertStringNotContainsString( 'post.php?post=', $html );
+			$this->assertStringNotContainsString( 'page=wc-orders', $html );
 			$this->assertNull( Orders::find( $ref ) );
 		}
 		$this->assertSame( 'ABC', Repository::find( (int) Repository::insert( RepositoryTest::row( array( 'order_ref' => 'ABC' ) ) ) )['order_ref'] );
 	}
 
+	/**
+	 * The visitor's request never reads an order (F6, Must never 8), even when the number names a real one.
+	 */
 	public function test_submit_makes_no_order_read(): void {
 		$this->need_woocommerce();
+		$number = (string) $this->order()->get_id();
+
 		$reads = 0;
 		add_filter(
 			'woocommerce_order_class',
@@ -113,18 +141,25 @@ class OrdersTest extends WP_UnitTestCase {
 				return $order_class;
 			}
 		);
-		Submit::process(
+		$result = Submit::process(
 			array(
 				'model'         => 'X1',
 				'serial'        => 'SN-100',
 				'purchase_date' => '2024-01-02',
+				'dealer'        => 'Shop',
 				'name'          => 'Ann',
 				'email'         => 'ann@example.com',
-				'order_ref'     => '1',
+				'order_ref'     => $number,
 				'ack'           => '1',
 			)
 		);
-		$this->assertSame( 0, $reads );
+		$this->assertIsArray( $result );
+		$this->assertSame( $number, Repository::find( $result['id'] )['order_ref'] );
+		$this->assertSame( 0, $reads, 'Submit::process() read an order.' );
+
+		// Positive control: the counter does see a read of this order, so the 0 above means something.
+		$this->assertInstanceOf( \WC_Order::class, Orders::find( $number ) );
+		$this->assertGreaterThan( 0, $reads );
 	}
 
 	public function test_without_woocommerce_find_is_null(): void {
