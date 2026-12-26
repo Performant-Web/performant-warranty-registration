@@ -341,6 +341,35 @@ final class Repository {
 	}
 
 	/**
+	 * Today's, this month's, all and to-review counts, in one query.
+	 *
+	 * @param string $today_gmt Start of today, GMT.
+	 * @param string $month_gmt Start of this month, GMT.
+	 * @return array{today:int,month:int,total:int,needs_review:int}
+	 */
+	public static function summary_counts( string $today_gmt, string $month_gmt ): array {
+		global $wpdb;
+		$suppressed = $wpdb->suppress_errors( true );
+		$row        = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT COUNT(*) AS total, COALESCE(SUM(created_gmt >= %s),0) AS today, COALESCE(SUM(created_gmt >= %s),0) AS month, COALESCE(SUM(status = 'needs_review'),0) AS needs_review FROM %i",
+				$today_gmt,
+				$month_gmt,
+				Table::name()
+			),
+			ARRAY_A
+		);
+		$wpdb->suppress_errors( $suppressed );
+		$row = is_array( $row ) ? $row : array();
+		return array(
+			'today'        => (int) ( $row['today'] ?? 0 ),
+			'month'        => (int) ( $row['month'] ?? 0 ),
+			'total'        => (int) ( $row['total'] ?? 0 ),
+			'needs_review' => (int) ( $row['needs_review'] ?? 0 ),
+		);
+	}
+
+	/**
 	 * How many registrations are stored.
 	 */
 	public static function count_all(): int {

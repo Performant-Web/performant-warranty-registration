@@ -27,7 +27,7 @@ class DetailScreenTest extends WP_UnitTestCase {
 		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
 		$this->drop();
-		Table::create();
+		Table::repair();
 		add_filter( 'wp_redirect', '__return_false' );
 	}
 
