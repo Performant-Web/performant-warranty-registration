@@ -194,11 +194,16 @@ class CsvTest extends WP_UnitTestCase {
 		wrlab_registrations_large( 100000 );
 		$tmp_before = scandir( sys_get_temp_dir() );
 		$reads      = 0;
+		$baseline   = null;
 		add_filter(
 			'query',
-			static function ( $sql ) use ( &$reads ) {
+			static function ( $sql ) use ( &$reads, &$baseline ) {
 				if ( 0 === strpos( ltrim( $sql ), 'SELECT * FROM' ) ) {
 					++$reads;
+					// Read 2 starts once batch 1 is written, so this is the baseline SPEC §10 asks for.
+					if ( 2 === $reads ) {
+						$baseline = memory_get_usage();
+					}
 				}
 				return $sql;
 			}
@@ -218,7 +223,8 @@ class CsvTest extends WP_UnitTestCase {
 		ob_end_clean();
 		$this->assertSame( 201, $reads ); // 200 full batches, then one empty read.
 		$this->assertSame( $tmp_before, scandir( sys_get_temp_dir() ) );
+		$this->assertNotNull( $baseline, 'The second batch was never read.' );
 		$this->assertGreaterThan( 2, count( $memory ) );
-		$this->assertLessThan( 10 * 1024 * 1024, end( $memory ) - $memory[1] );
+		$this->assertLessThan( 10 * 1024 * 1024, end( $memory ) - $baseline );
 	}
 }
