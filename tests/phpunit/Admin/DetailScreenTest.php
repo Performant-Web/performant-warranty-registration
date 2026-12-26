@@ -102,6 +102,12 @@ class DetailScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<td>—</td>', $this->html( $id ) );
 	}
 
+	public function test_detail_table_has_no_inline_style(): void {
+		$this->as_role( 'administrator' );
+		$id = Repository::insert( RepositoryTest::row() );
+		$this->assertStringNotContainsString( 'style=', $this->html( $id ) );
+	}
+
 	public function test_values_are_escaped(): void {
 		$this->as_role( 'administrator' );
 		$id   = Repository::insert( RepositoryTest::row( array( 'name' => '"><img src=x onerror=alert(1)>' ) ) );

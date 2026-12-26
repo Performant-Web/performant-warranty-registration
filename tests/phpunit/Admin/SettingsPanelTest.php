@@ -82,6 +82,42 @@ class SettingsPanelTest extends WP_UnitTestCase {
 		$this->assertFalse( Settings::get( 'owner_notice' ) );
 	}
 
+	private function render_html(): string {
+		ob_start();
+		SettingsPanel::render();
+		return (string) ob_get_clean();
+	}
+
+	public function test_failed_save_keeps_typed_input_and_shows_the_error_once(): void {
+		$this->as_role(
+			'administrator',
+			array(
+				'owner_notice'    => '1',
+				'privacy_text'    => 'Typed privacy',
+				'success_message' => 'Typed success',
+			) + $this->base()
+		);
+		$result = SettingsPanel::save_request();
+		$this->assertInstanceOf( WP_Error::class, $result );
+		SettingsPanel::remember_error( $result );
+
+		$first = $this->render_html();
+		$this->assertStringContainsString( 'Typed privacy', $first );
+		$this->assertStringContainsString( 'Typed success', $first );
+		$this->assertStringContainsString( esc_html( $result->get_error_message() ), $first );
+
+		$this->assertStringNotContainsString( esc_html( $result->get_error_message() ), $this->render_html() );
+	}
+
+	public function test_panel_has_no_inline_style_with_or_without_an_error(): void {
+		$this->as_role( 'administrator', array() );
+		$this->assertStringNotContainsString( 'style=', $this->render_html() );
+
+		$this->as_role( 'administrator', array( 'owner_notice' => '1' ) + $this->base() );
+		SettingsPanel::remember_error( SettingsPanel::save_request() );
+		$this->assertStringNotContainsString( 'style=', $this->render_html() );
+	}
+
 	public function test_editor_gets_403_and_nothing_changes(): void {
 		$this->as_role( 'editor', array( 'keep_data' => '1' ) + $this->base() );
 		try {
