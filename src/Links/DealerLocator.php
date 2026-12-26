@@ -13,8 +13,8 @@ namespace Performant\WarrantyRegistration\Links;
  */
 final class DealerLocator {
 
-	/** Dealer Locator's documented dealer post type (its SPEC §9). */
-	public const POST_TYPE = 'perfdealer_dealer';
+	/** Dealer Locator's dealer post type (its SPEC F1: "A dealer is a post of type `perfdealer`"). */
+	public const POST_TYPE = 'perfdealer';
 
 	/** More dealers than this and the form keeps a text box. */
 	public const MAX = 500;
