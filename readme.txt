@@ -57,7 +57,7 @@ Nothing is removed. Registrations and settings stay. The block prints nothing, a
 
 = 0.1.0 =
 * In development.
-* Copy diagnostics: a box and button at the bottom of Tools → Warranty Registrations, and a section in Site Health → Info, with versions, settings, counts and problems for support. No registrant details or email addresses; nothing is sent anywhere.
+* Copy diagnostics: a box and button at the bottom of Tools → Warranty Registrations, and a section in Site Health → Info, with versions, settings, counts and problems for support. No registrant details or email addresses; nothing is sent anywhere. On multisite, network-active plugins are listed too, marked (network).
 * When Performant Dealer Locator is active with up to 500 dealers, the form's dealer field is a choice of those dealers plus "Other"; the registration stores the dealer's name and id. Otherwise it stays a text box.
 * Privacy: WordPress's Export and Erase Personal Data tools cover registrations, matched by email address (any letter case), 50 at a time. Erasing deletes the matching registrations. Suggested privacy policy text is added to the Privacy Policy guide.
 * The registration form's markup: the same for every visitor so a page cache can store it, with hidden messages, a honeypot field and the privacy checkbox. Its stylesheet loads only on a page with the form.
