@@ -66,6 +66,13 @@ class DealerLocatorTest extends WP_UnitTestCase {
 		return $r['clean'];
 	}
 
+	/**
+	 * Dealer Locator's SPEC F1: "A dealer is a post of type `perfdealer`". Its DealerType::POST_TYPE says the same.
+	 */
+	public function test_post_type_is_dealer_locators_perfdealer(): void {
+		$this->assertSame( 'perfdealer', DealerLocator::POST_TYPE );
+	}
+
 	public function test_absent_is_null_and_form_has_text_box(): void {
 		$this->assertNull( DealerLocator::choices() );
 		$html = Renderer::render();

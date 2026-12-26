@@ -1,7 +1,7 @@
 <?php
 /**
  * Test-only stand-in for Dealer Locator's dealer post type (SPEC §12 F6).
- * Registers `perfdealer_dealer`; wrlab_dealer_seed( $n ) adds n published dealers (3 by default; 501
+ * Registers `perfdealer` (Dealer Locator's SPEC F1); wrlab_dealer_seed( $n ) adds n published dealers (3 by default; 501
  * tests the limit). Nothing here makes an HTTP request.
  *
  * @package Performant\WarrantyRegistration
@@ -11,7 +11,7 @@
 
 /** Register the post type. */
 function wrlab_dealer_register(): void {
-	register_post_type( 'perfdealer_dealer', array( 'public' => false ) );
+	register_post_type( 'perfdealer', array( 'public' => false ) );
 }
 
 /**
@@ -26,7 +26,7 @@ function wrlab_dealer_seed( int $count = 3 ): array {
 	for ( $i = 0; $i < $count; $i++ ) {
 		$ids[] = (int) wp_insert_post(
 			array(
-				'post_type'   => 'perfdealer_dealer',
+				'post_type'   => 'perfdealer',
 				'post_status' => 'publish',
 				'post_title'  => $names[ $i ] ?? sprintf( 'Dealer %04d', $i ),
 			)
