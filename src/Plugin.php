@@ -39,6 +39,7 @@ final class Plugin {
 		add_action( 'perfwarranty_registered', array( Mail\OwnerNotice::class, 'send' ) );
 
 		add_action( 'admin_menu', array( Admin\ListScreen::class, 'register_menu' ) );
+		Status\Header::register();
 		Admin\SettingsPanel::register();
 		Admin\DetailScreen::register();
 		Export\Csv::register();

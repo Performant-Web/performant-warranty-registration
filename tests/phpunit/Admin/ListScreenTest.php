@@ -27,7 +27,7 @@ class ListScreenTest extends WP_UnitTestCase {
 		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
 		$this->drop();
-		Table::create();
+		Table::repair();
 		set_current_screen( 'tools_page_' . ListScreen::SLUG );
 	}
 

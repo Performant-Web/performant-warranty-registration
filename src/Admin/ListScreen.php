@@ -10,7 +10,7 @@ namespace Performant\WarrantyRegistration\Admin;
 use Performant\WarrantyRegistration\Export\Csv;
 use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Registration\Repository;
-use Performant\WarrantyRegistration\Registration\Table;
+use Performant\WarrantyRegistration\Status\Header;
 
 /**
  * One submenu under Tools, for administrators. Nothing loads on any other screen.
@@ -76,8 +76,8 @@ final class ListScreen {
 		self::require_cap();
 		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Warranty Registrations', 'performant-warranty-registration' ) . '</h1><hr class="wp-header-end" />';
 
-		if ( ! Table::exists() ) {
-			echo '<p>' . esc_html__( 'The registrations table is missing.', 'performant-warranty-registration' ) . '</p></div>';
+		if ( ! Header::render() ) {
+			echo '</div>';
 			return;
 		}
 		$registration = isset( $_GET['registration'] ) ? absint( $_GET['registration'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- opens a read-only view.
