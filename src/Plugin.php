@@ -42,6 +42,7 @@ final class Plugin {
 		Status\Header::register();
 		Admin\SettingsPanel::register();
 		Admin\DetailScreen::register();
+		Admin\Diagnostics::register();
 		Export\Csv::register();
 		add_filter( 'wp_privacy_personal_data_exporters', array( Privacy\Exporter::class, 'register' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( Privacy\Eraser::class, 'register' ) );

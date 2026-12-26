@@ -191,5 +191,6 @@ final class ListScreen {
 		echo '</form><form method="post" action="' . esc_url( self::url() ) . '">';
 		$table->display();
 		echo '</form>';
+		Diagnostics::render();
 	}
 }
