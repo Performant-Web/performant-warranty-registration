@@ -15,17 +15,21 @@ import { registrations } from '../utils/lab';
 const REST: string[] = [ '/performant-warranty/v1', '/performant-warranty/v1/registrations' ];
 const AJAX: string[] = [];
 const ADMIN_POST: string[] = [
+	'admin_post_nopriv_perfwarranty_certificate',
 	'admin_post_nopriv_perfwarranty_submit',
+	'admin_post_perfwarranty_certificate',
 	'admin_post_perfwarranty_delete',
 	'admin_post_perfwarranty_dismiss_mail_error',
 	'admin_post_perfwarranty_export',
+	'admin_post_perfwarranty_refresh_insights',
 	'admin_post_perfwarranty_repair',
 	'admin_post_perfwarranty_save_settings',
+	'admin_post_perfwarranty_save_terms',
 	'admin_post_perfwarranty_set_status',
 	'admin_post_perfwarranty_submit',
 ];
 
-// The administrator-only admin-post actions (SPEC F3, F4, F5, F8), and the nonce action each one checks.
+// The administrator-only admin-post actions (SPEC F3, F4, F5, F8, F9, F10, F11), and the nonce action each one checks.
 // `%id` stands for a stored registration's id. perfwarranty_submit is the public form (SPEC §13).
 const PROTECTED: { action: string; nonce: string; fields?: Record< string, string > }[] = [
 	{ action: 'perfwarranty_set_status', nonce: 'perfwarranty_status_%id', fields: { id: '%id', status: 'held' } },
@@ -34,6 +38,9 @@ const PROTECTED: { action: string; nonce: string; fields?: Record< string, strin
 	{ action: 'perfwarranty_repair', nonce: 'perfwarranty_repair' },
 	{ action: 'perfwarranty_dismiss_mail_error', nonce: 'perfwarranty_dismiss_mail_error' },
 	{ action: 'perfwarranty_save_settings', nonce: 'perfwarranty_save_settings', fields: { owner_notice: '1' } },
+	{ action: 'perfwarranty_save_terms', nonce: 'perfwarranty_save_terms', fields: { 'perfwarranty_terms[default]': '36' } },
+	{ action: 'perfwarranty_refresh_insights', nonce: 'perfwarranty_refresh_insights' },
+	{ action: 'perfwarranty_certificate', nonce: 'perfwarranty_certificate_%id', fields: { id: '%id' } },
 ];
 
 type Probe = { ajax: string[]; admin_post: string[]; rest: string[]; nonce: string };
