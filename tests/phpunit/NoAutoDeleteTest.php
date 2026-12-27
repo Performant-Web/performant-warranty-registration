@@ -33,6 +33,7 @@ class NoAutoDeleteTest extends WP_UnitTestCase {
 		Lifecycle::activate( is_multisite() );
 		Plugin::boot();
 		// Core's own admin_init callbacks send headers and call WordPress.org: keep only ours.
+		$this->keep_only_our_callbacks( 'init' );
 		$this->keep_only_our_callbacks( 'admin_init' );
 		do_action( 'init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
 		do_action( 'admin_init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
@@ -66,6 +67,7 @@ class NoAutoDeleteTest extends WP_UnitTestCase {
 			$ids[] = Repository::insert( RepositoryTest::row( array( 'serial_key' => $key ) ) );
 		}
 		$wpdb->query( 'UPDATE `' . Table::name() . "` SET created_gmt = '2000-01-01 00:00:00'" );
+		$this->keep_only_our_callbacks( 'init' );
 		$this->keep_only_our_callbacks( 'admin_init' );
 		do_action( 'init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
 		do_action( 'admin_init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
