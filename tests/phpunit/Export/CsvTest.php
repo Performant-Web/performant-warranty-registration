@@ -10,6 +10,8 @@ namespace Performant\WarrantyRegistration\Tests\Export;
 use Performant\WarrantyRegistration\Export\Csv;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
+use Performant\WarrantyRegistration\Core\Settings;
+use Performant\WarrantyRegistration\Warranty\Terms;
 use WP_UnitTestCase;
 use WPDieException;
 
@@ -35,11 +37,15 @@ class CsvTest extends WP_UnitTestCase {
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
 		$this->drop();
 		Table::create();
+		delete_option( 'perfwarranty_settings' );
+		Terms::reset();
 	}
 
 	public function tear_down(): void {
 		global $wpdb;
 		$_GET = array();
+		delete_option( 'perfwarranty_settings' );
+		Terms::reset();
 		$this->drop();
 		$wpdb->query( 'COMMIT' );
 		parent::tear_down();
@@ -98,7 +104,7 @@ class CsvTest extends WP_UnitTestCase {
 		$rows = $this->export( array( 'status' => 'needs_review' ) );
 		$this->assertSame( 'ID', $rows[0][0] );
 		$this->assertSame( 'Status changed', $rows[0][12] );
-		$this->assertCount( 13, $rows[0] );
+		$this->assertCount( 15, $rows[0] );
 		$this->assertCount( 2, $rows );
 		$all = $this->export();
 		$this->assertCount( 31, $all );
@@ -156,9 +162,122 @@ class CsvTest extends WP_UnitTestCase {
 			}
 		);
 		$rows = $this->export();
-		$this->assertCount( 12, $rows[0] );
+		$this->assertCount( 14, $rows[0] );
 		$this->assertNotContains( 'Phone', $rows[0] );
 		$this->assertNotContains( 'Bogus', $rows[0] );
+	}
+
+	/**
+	 * Insert one registration with the given model and purchase date.
+	 *
+	 * @param string $model    Model.
+	 * @param string $purchase Y-m-d.
+	 */
+	private function insert_row( string $model, string $purchase ): void {
+		global $wpdb;
+		$wpdb->insert(
+			Table::name(),
+			array(
+				'created_gmt'   => '2026-12-25 19:03:00',
+				'status'        => 'registered',
+				'status_gmt'    => '2026-12-25 19:03:00',
+				'model'         => $model,
+				'serial'        => 'S-' . $model . $purchase,
+				'serial_key'    => 'S-' . $model . $purchase,
+				'purchase_date' => $purchase,
+				'name'          => 'Reg',
+				'email'         => 'a@example.com',
+				'phone'         => '1',
+				'ack_gmt'       => '2026-12-25 19:03:00',
+			)
+		);
+	}
+
+	/**
+	 * Save warranty lengths, as the owner's form does.
+	 *
+	 * @param array<int,array{model:string,months:int}> $rules  Rules.
+	 * @param int                                       $months Default months.
+	 */
+	private function save_terms( array $rules, int $months = 0 ): void {
+		$terms = array(
+			'default' => $months,
+			'rules'   => $rules,
+		);
+		$this->assertTrue( Settings::save( array( 'warranty_terms' => $terms ) ) );
+		Terms::reset();
+	}
+
+	public function test_header_ends_with_expiry_and_warranty_columns(): void {
+		$rows = $this->export();
+		$this->assertSame( array( 'Warranty expires', 'Warranty' ), array_slice( $rows[0], -2 ) );
+	}
+
+	public function test_rows_show_expiry_and_state_from_the_rules(): void {
+		$this->insert_row( 'Lab Heater X', '2025-01-02' );
+		$this->insert_row( 'Old', '2020-01-31' );
+		$this->insert_row( 'Unlisted', '2025-01-02' );
+		$this->save_terms(
+			array(
+				array(
+					'model'  => 'lab heater x',
+					'months' => 120,
+				),
+				array(
+					'model'  => 'OLD',
+					'months' => 1,
+				),
+			)
+		);
+		$rows = $this->export();
+		$this->assertSame( array( '2035-01-02', 'Active' ), array_slice( $rows[1], -2 ) );
+		$this->assertSame( array( '2020-02-29', 'Expired' ), array_slice( $rows[2], -2 ) );
+		$this->assertSame( array( '', '' ), array_slice( $rows[3], -2 ) );
+	}
+
+	public function test_default_length_applies_to_unlisted_models(): void {
+		$this->insert_row( 'Unlisted', '2025-01-02' );
+		$this->save_terms( array(), 12 );
+		$rows = $this->export();
+		$this->assertSame( array( '2026-01-02', 'Expired' ), array_slice( $rows[1], -2 ) );
+	}
+
+	public function test_no_rules_leaves_both_cells_empty_and_present(): void {
+		$this->insert_row( 'Unlisted', '2025-01-02' );
+		$rows = $this->export();
+		$this->assertCount( 15, $rows[1] );
+		$this->assertSame( array( '', '' ), array_slice( $rows[1], -2 ) );
+	}
+
+	public function test_model_starting_with_equals_is_exported_as_text(): void {
+		$this->insert_row( '=HYPER', '2025-01-02' );
+		$this->save_terms(
+			array(
+				array(
+					'model'  => '=HYPER',
+					'months' => 120,
+				),
+			)
+		);
+		$rows = $this->export();
+		$this->assertSame( "'=HYPER", $rows[1][3] );
+		$this->assertSame( array( '2035-01-02', 'Active' ), array_slice( $rows[1], -2 ) );
+		$this->assertCount( count( $rows[0] ), $rows[1] );
+	}
+
+	public function test_filter_can_drop_the_warranty_columns(): void {
+		$this->insert_row( 'Unlisted', '2025-01-02' );
+		add_filter(
+			'perfwarranty_export_columns',
+			static function ( $columns ) {
+				unset( $columns['expiry'], $columns['warranty_state'] );
+				return $columns;
+			}
+		);
+		$rows = $this->export();
+		$this->assertCount( 13, $rows[0] );
+		$this->assertNotContains( 'Warranty expires', $rows[0] );
+		$this->assertCount( count( $rows[0] ), $rows[1] );
 	}
 
 	public function test_editor_and_bad_nonce_get_403_and_no_output(): void {

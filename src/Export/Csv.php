@@ -8,6 +8,7 @@
 namespace Performant\WarrantyRegistration\Export;
 
 use Performant\WarrantyRegistration\Registration\Repository;
+use Performant\WarrantyRegistration\Warranty\Terms;
 
 /**
  * Streams every matching row in keyset batches of 500: nothing is written to disk and only one batch is in memory.
@@ -107,19 +108,21 @@ final class Csv {
 	 */
 	public static function columns(): array {
 		$defaults = array(
-			'id'            => __( 'ID', 'performant-warranty-registration' ),
-			'created_gmt'   => __( 'Registered', 'performant-warranty-registration' ),
-			'status'        => __( 'Status', 'performant-warranty-registration' ),
-			'model'         => __( 'Model', 'performant-warranty-registration' ),
-			'serial'        => __( 'Serial number', 'performant-warranty-registration' ),
-			'name'          => __( 'Name', 'performant-warranty-registration' ),
-			'email'         => __( 'Email', 'performant-warranty-registration' ),
-			'dealer_name'   => __( 'Dealer', 'performant-warranty-registration' ),
-			'purchase_date' => __( 'Purchase date', 'performant-warranty-registration' ),
-			'phone'         => __( 'Phone', 'performant-warranty-registration' ),
-			'order_ref'     => __( 'Order number', 'performant-warranty-registration' ),
-			'ack_gmt'       => __( 'Privacy accepted', 'performant-warranty-registration' ),
-			'status_gmt'    => __( 'Status changed', 'performant-warranty-registration' ),
+			'id'             => __( 'ID', 'performant-warranty-registration' ),
+			'created_gmt'    => __( 'Registered', 'performant-warranty-registration' ),
+			'status'         => __( 'Status', 'performant-warranty-registration' ),
+			'model'          => __( 'Model', 'performant-warranty-registration' ),
+			'serial'         => __( 'Serial number', 'performant-warranty-registration' ),
+			'name'           => __( 'Name', 'performant-warranty-registration' ),
+			'email'          => __( 'Email', 'performant-warranty-registration' ),
+			'dealer_name'    => __( 'Dealer', 'performant-warranty-registration' ),
+			'purchase_date'  => __( 'Purchase date', 'performant-warranty-registration' ),
+			'phone'          => __( 'Phone', 'performant-warranty-registration' ),
+			'order_ref'      => __( 'Order number', 'performant-warranty-registration' ),
+			'ack_gmt'        => __( 'Privacy accepted', 'performant-warranty-registration' ),
+			'status_gmt'     => __( 'Status changed', 'performant-warranty-registration' ),
+			'expiry'         => __( 'Warranty expires', 'performant-warranty-registration' ),
+			'warranty_state' => __( 'Warranty', 'performant-warranty-registration' ),
 		);
 		/**
 		 * Filters the export's columns.
@@ -153,6 +156,9 @@ final class Csv {
 				$values[ $key ] = (string) wp_date( 'c', $time );
 			}
 		}
+		$terms                    = Terms::for_row( $row );
+		$values['expiry']         = null === $terms ? '' : $terms['expiry'];
+		$values['warranty_state'] = null === $terms ? '' : Terms::label( $terms['state'] );
 		return $values;
 	}
 
