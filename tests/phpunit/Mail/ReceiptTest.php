@@ -193,7 +193,9 @@ class ReceiptTest extends WP_UnitTestCase {
 				return false;
 			}
 		);
-		$id = $this->register();
+		// Other plugins (WooCommerce) may listen on wp_mail_failed too, so count our listener by its absence.
+		$listeners_before = self::listener_count( 'wp_mail_failed' );
+		$id               = $this->register();
 
 		$this->assertNotNull( Repository::find( $id ) );
 		$error = get_option( Receipt::ERROR_OPTION );
@@ -202,7 +204,21 @@ class ReceiptTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $error['time_gmt'] );
 		wp_cache_delete( 'alloptions', 'options' );
 		$this->assertArrayNotHasKey( Receipt::ERROR_OPTION, wp_load_alloptions() );
-		$this->assertFalse( has_action( 'wp_mail_failed' ), 'the listener is removed after the send' );
+		$this->assertSame( $listeners_before, self::listener_count( 'wp_mail_failed' ), 'the listener is removed after the send' );
+	}
+
+	/**
+	 * Number of callbacks on a hook across all priorities.
+	 *
+	 * @param string $hook Hook name.
+	 */
+	private static function listener_count( string $hook ): int {
+		global $wp_filter;
+		$count = 0;
+		foreach ( $wp_filter[ $hook ]->callbacks ?? array() as $callbacks ) {
+			$count += count( $callbacks );
+		}
+		return $count;
 	}
 
 	public function test_a_failure_without_an_error_says_wp_mail_returned_false(): void {

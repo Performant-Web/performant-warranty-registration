@@ -9,6 +9,7 @@ namespace Performant\WarrantyRegistration\Tests\Admin;
 
 use Performant\WarrantyRegistration\Admin\SettingsPanel;
 use Performant\WarrantyRegistration\Core\Settings;
+use Performant\WarrantyRegistration\Links\Orders;
 use WP_Error;
 use WP_UnitTestCase;
 use WPDieException;
@@ -69,7 +70,12 @@ class SettingsPanelTest extends WP_UnitTestCase {
 	}
 
 	public function test_unticking_phone_hides_it(): void {
-		$this->as_role( 'administrator', array( 'shown' => array( 'dealer' ) ) + $this->base() );
+		// order_ref is only offered with WooCommerce; ticking it keeps it shown on both stacks.
+		$shown = array( 'dealer' );
+		if ( Orders::available() ) {
+			$shown[] = 'order_ref';
+		}
+		$this->as_role( 'administrator', array( 'shown' => $shown ) + $this->base() );
 		$this->assertTrue( SettingsPanel::save_request() );
 		$this->assertSame( array( 'phone' ), Settings::hidden_fields() );
 	}
