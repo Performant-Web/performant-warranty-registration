@@ -7,6 +7,7 @@
 
 namespace Performant\WarrantyRegistration\Core;
 
+use Performant\WarrantyRegistration\Warranty\Terms;
 use WP_Error;
 
 /**
@@ -138,6 +139,10 @@ final class Settings {
 					return false;
 				}
 				return new WP_Error( 'invalid', __( 'Choose on or off.', 'performant-warranty-registration' ) );
+			case 'terms':
+				$terms = Terms::clean( $value );
+				Terms::reset();
+				return $terms;
 			case 'email':
 				$email = is_string( $value ) ? trim( $value ) : null;
 				if ( null === $email || ( '' !== $email && ! is_email( $email ) ) ) {

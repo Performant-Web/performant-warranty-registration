@@ -35,7 +35,39 @@ class SettingsTest extends WP_UnitTestCase {
 			'receipt'         => true,
 			'owner_notice'    => false,
 			'owner_email'     => '',
+			'warranty_terms'  => array(
+				'default' => 0,
+				'rules'   => array(),
+			),
 		);
+	}
+
+	public function test_invalid_warranty_terms_save_nothing() {
+		Settings::save( array( 'success_message' => 'Hello' ) );
+		$result = Settings::save(
+			array(
+				'success_message' => 'Changed',
+				'warranty_terms'  => array( 'default' => 121 ),
+			)
+		);
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'Hello', Settings::get( 'success_message' ) );
+		$this->assertSame( 0, Settings::get( 'warranty_terms' )['default'] );
+	}
+
+	public function test_save_without_warranty_terms_keeps_the_rules() {
+		$terms = array(
+			'default' => 12,
+			'rules'   => array(
+				array(
+					'model'  => 'X100',
+					'months' => 24,
+				),
+			),
+		);
+		$this->assertTrue( Settings::save( array( 'warranty_terms' => $terms ) ) );
+		$this->assertTrue( Settings::save( array( 'success_message' => 'Hi' ) ) );
+		$this->assertSame( $terms, Settings::get( 'warranty_terms' ) );
 	}
 
 	/**
