@@ -40,6 +40,7 @@ final class Plugin {
 
 		add_action( 'admin_menu', array( Admin\ListScreen::class, 'register_menu' ) );
 		Status\Header::register();
+		Status\Insights::register();
 		Admin\SettingsPanel::register();
 		Admin\DetailScreen::register();
 		Admin\Diagnostics::register();

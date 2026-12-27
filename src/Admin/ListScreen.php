@@ -11,6 +11,7 @@ use Performant\WarrantyRegistration\Export\Csv;
 use Performant\WarrantyRegistration\Lifecycle;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Status\Header;
+use Performant\WarrantyRegistration\Status\Insights;
 
 /**
  * One submenu under Tools, for administrators. Nothing loads on any other screen.
@@ -86,6 +87,7 @@ final class ListScreen {
 			echo '</div>';
 			return;
 		}
+		Insights::render();
 		$ids = self::requested_delete();
 		if ( array() !== $ids ) {
 			self::confirm( $ids );
