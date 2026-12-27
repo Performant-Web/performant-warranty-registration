@@ -42,6 +42,7 @@ final class Plugin {
 		Status\Header::register();
 		Status\Insights::register();
 		Admin\SettingsPanel::register();
+		Admin\TermsForm::register();
 		Admin\DetailScreen::register();
 		Admin\Diagnostics::register();
 		Export\Csv::register();
