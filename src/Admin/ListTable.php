@@ -9,6 +9,7 @@ namespace Performant\WarrantyRegistration\Admin;
 
 use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Repository;
+use Performant\WarrantyRegistration\Warranty\Terms;
 use WP_List_Table;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -67,7 +68,7 @@ final class ListTable extends WP_List_Table {
 	 * @return array<string,string>
 	 */
 	public function get_columns(): array {
-		return array(
+		$columns = array(
 			'cb'            => '<input type="checkbox" />',
 			'model'         => __( 'Model', 'performant-warranty-registration' ),
 			'serial'        => __( 'Serial', 'performant-warranty-registration' ),
@@ -78,6 +79,13 @@ final class ListTable extends WP_List_Table {
 			'status'        => __( 'Status', 'performant-warranty-registration' ),
 			'created_gmt'   => __( 'Registered', 'performant-warranty-registration' ),
 		);
+		if ( Terms::any() ) {
+			$at      = array_search( 'purchase_date', array_keys( $columns ), true ) + 1;
+			$columns = array_slice( $columns, 0, $at, true )
+				+ array( 'expiry' => __( 'Warranty expires', 'performant-warranty-registration' ) )
+				+ array_slice( $columns, $at, null, true );
+		}
+		return $columns;
 	}
 
 	/**
@@ -250,6 +258,19 @@ final class ListTable extends WP_List_Table {
 			'void'         => __( 'Void', 'performant-warranty-registration' ),
 		);
 		return esc_html( $labels[ $item['status'] ] ?? (string) $item['status'] );
+	}
+
+	/**
+	 * The expiry date and its state; a dash when no length applies. Worked out here, not stored.
+	 *
+	 * @param array<string,mixed> $item Row.
+	 */
+	protected function column_expiry( $item ): string {
+		$terms = Terms::for_row( $item );
+		if ( null === $terms ) {
+			return '—';
+		}
+		return esc_html( $terms['expiry'] . ' ' . Terms::label( $terms['state'] ) );
 	}
 
 	/**

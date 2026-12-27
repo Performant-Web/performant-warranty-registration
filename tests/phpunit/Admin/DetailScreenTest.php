@@ -9,9 +9,11 @@ namespace Performant\WarrantyRegistration\Tests\Admin;
 
 use Performant\WarrantyRegistration\Admin\DetailScreen;
 use Performant\WarrantyRegistration\Admin\ListScreen;
+use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
 use Performant\WarrantyRegistration\Tests\Registration\RepositoryTest;
+use Performant\WarrantyRegistration\Warranty\Terms;
 use WP_UnitTestCase;
 use WPDieException;
 
@@ -94,6 +96,72 @@ class DetailScreenTest extends WP_UnitTestCase {
 		foreach ( array( 'Acme Dealer', '555-0100', 'ORD-9', 'Status changed', 'Registered', 'Privacy box ticked' ) as $text ) {
 			$this->assertStringContainsString( $text, $html );
 		}
+	}
+
+	private function rule( string $model, int $months ): array {
+		return array(
+			'model'  => $model,
+			'months' => $months,
+		);
+	}
+
+	private function reg( string $model, string $date, string $serial = 'AB-1234' ): array {
+		return RepositoryTest::row(
+			array(
+				'model'         => $model,
+				'purchase_date' => $date,
+				'serial'        => $serial,
+				'serial_key'    => str_replace( '-', '', $serial ),
+			)
+		);
+	}
+
+	private function terms( int $fallback, array $rules = array() ): void {
+		delete_option( 'perfwarranty_settings' );
+		Settings::save(
+			array(
+				'warranty_terms' => array(
+					'default' => $fallback,
+					'rules'   => $rules,
+				),
+			)
+		);
+		Terms::reset();
+	}
+
+	public function test_expiry_row_shows_date_and_state(): void {
+		$this->as_role( 'administrator' );
+		update_option( 'timezone_string', 'UTC' );
+		$this->terms( 0, array( $this->rule( 'X100', 24 ) ) );
+		$id = Repository::insert( $this->reg( 'x100 ', '2025-03-31' ) );
+		$this->assertStringContainsString( 'Warranty expires', $this->html( $id ) );
+		$this->assertStringContainsString( '2027-03-31 ' . ( gmdate( 'Y-m-d' ) > '2027-03-31' ? 'Expired' : 'Active' ), $this->html( $id ) );
+
+		// A far-past purchase is expired, a far-future one active.
+		$old = Repository::insert( $this->reg( 'X100', '2001-01-01', 'S-1' ) );
+		$this->assertStringContainsString( '2003-01-01 Expired', $this->html( $old ) );
+		$new = Repository::insert( $this->reg( 'X100', '2099-01-01', 'S-2' ) );
+		$this->assertStringContainsString( '2101-01-01 Active', $this->html( $new ) );
+		delete_option( 'timezone_string' );
+	}
+
+	public function test_expiry_row_uses_the_default_and_says_when_none_applies(): void {
+		$this->as_role( 'administrator' );
+		$this->terms( 12, array( $this->rule( 'Other', 6 ) ) );
+		$id   = Repository::insert( RepositoryTest::row( array( 'purchase_date' => '2001-01-01' ) ) );
+		$html = $this->html( $id );
+		$this->assertStringContainsString( '2002-01-01 Expired', $html );
+		$this->assertStringNotContainsString( 'No warranty length set', $html );
+
+		$this->terms( 0, array( $this->rule( 'Other', 6 ) ) );
+		$this->assertStringContainsString( 'No warranty length set', $this->html( $id ) );
+	}
+
+	public function test_no_rules_means_no_expiry_row(): void {
+		$this->as_role( 'administrator' );
+		$this->terms( 0 );
+		$id = Repository::insert( RepositoryTest::row() );
+		$this->assertStringNotContainsString( 'Warranty expires', $this->html( $id ) );
 	}
 
 	public function test_detail_has_no_style_attribute(): void {
