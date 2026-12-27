@@ -44,6 +44,7 @@ final class Plugin {
 		Admin\SettingsPanel::register();
 		Admin\TermsForm::register();
 		Admin\DetailScreen::register();
+		Admin\Certificate::register();
 		Admin\Diagnostics::register();
 		Export\Csv::register();
 		add_filter( 'wp_privacy_personal_data_exporters', array( Privacy\Exporter::class, 'register' ) );
