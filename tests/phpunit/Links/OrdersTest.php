@@ -162,6 +162,34 @@ class OrdersTest extends WP_UnitTestCase {
 		$this->assertGreaterThan( 0, $reads );
 	}
 
+	/**
+	 * One lookup for a list of numbers returns the ids that match, in the order asked for.
+	 *
+	 * @dataProvider storage_modes
+	 * @param string $hpos 'yes' or 'no'.
+	 */
+	public function test_existing_returns_the_matching_ids_only( string $hpos ): void {
+		$this->need_woocommerce();
+		add_filter( 'wc_allow_changing_orders_storage_while_sync_is_pending', '__return_true' );
+		update_option( 'woocommerce_custom_orders_table_enabled', $hpos );
+		$this->assertSame( 'yes' === $hpos, OrderUtil::custom_orders_table_usage_is_enabled() );
+		$first  = (int) $this->order()->get_id();
+		$second = (int) $this->order()->get_id();
+
+		$this->assertSame(
+			array( $first, $second ),
+			Orders::existing( array( (string) $first, '#' . $second, '99999999', 'ABC', '' ) )
+		);
+		$this->assertSame( array(), Orders::existing( array( 'ABC', '' ) ) );
+	}
+
+	public function test_without_woocommerce_existing_is_empty(): void {
+		if ( Orders::available() ) {
+			$this->markTestSkipped( 'WooCommerce is active.' );
+		}
+		$this->assertSame( array(), Orders::existing( array( '123', '#456' ) ) );
+	}
+
 	public function test_without_woocommerce_find_is_null(): void {
 		if ( Orders::available() ) {
 			$this->markTestSkipped( 'WooCommerce is active.' );

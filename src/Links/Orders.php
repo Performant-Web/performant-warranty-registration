@@ -39,15 +39,58 @@ final class Orders {
 	 * @return \WC_Order|null Null when there is no WooCommerce or no such order.
 	 */
 	public static function find( string $order_ref ): ?\WC_Order {
-		if ( ! self::available() || ! function_exists( 'wc_get_order' ) ) {
+		$number = self::number( $order_ref );
+		if ( 0 === $number || ! self::available() || ! function_exists( 'wc_get_order' ) ) {
 			return null;
 		}
-		$ref = str_replace( '#', '', trim( $order_ref ) );
-		if ( '' === $ref || ! ctype_digit( $ref ) || (int) $ref < 1 ) {
-			return null;
-		}
-		$order = wc_get_order( (int) $ref );
+		$order = wc_get_order( $number );
 		return $order instanceof \WC_Order ? $order : null;
+	}
+
+	/**
+	 * The order number a typed value names, or 0 when it names none (non-numeric, or below 1).
+	 *
+	 * @param string $order_ref As the customer typed it.
+	 */
+	public static function number( string $order_ref ): int {
+		$ref = str_replace( '#', '', trim( $order_ref ) );
+		return ( '' !== $ref && ctype_digit( $ref ) && (int) $ref >= 1 ) ? (int) $ref : 0;
+	}
+
+	/**
+	 * The numbers, from a page's typed values, that match an order: one WooCommerce query for the
+	 * whole list, so the admin list costs the same whatever its size (SPEC §10, F6).
+	 *
+	 * `post__in` is the key WooCommerce accepts on both order stores (HPOS and posts storage);
+	 * wc_get_orders() has no `include` argument.
+	 *
+	 * @param string[] $order_refs As typed, one per row.
+	 * @return int[] The matching order numbers, in the order given.
+	 */
+	public static function existing( array $order_refs ): array {
+		if ( ! self::available() || ! function_exists( 'wc_get_orders' ) ) {
+			return array();
+		}
+		$numbers = array_values( array_unique( array_filter( array_map( array( self::class, 'number' ), $order_refs ) ) ) );
+		if ( array() === $numbers ) {
+			return array();
+		}
+		try {
+			$found = wc_get_orders(
+				array(
+					'post__in' => $numbers,
+					'return'   => 'ids',
+					'limit'    => count( $numbers ),
+					'status'   => 'any',
+				)
+			);
+		} catch ( \Throwable $error ) {
+			return array(); // The list still shows; no row is marked.
+		}
+		if ( ! is_array( $found ) ) {
+			return array();
+		}
+		return array_values( array_intersect( $numbers, array_map( 'intval', $found ) ) );
 	}
 
 	/**

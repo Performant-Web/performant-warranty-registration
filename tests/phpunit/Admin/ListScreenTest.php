@@ -9,6 +9,7 @@ namespace Performant\WarrantyRegistration\Tests\Admin;
 
 use Performant\WarrantyRegistration\Admin\ListScreen;
 use Performant\WarrantyRegistration\Core\Settings;
+use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
 use Performant\WarrantyRegistration\Tests\Registration\RepositoryTest;
@@ -184,6 +185,53 @@ class ListScreenTest extends WP_UnitTestCase {
 				}
 			}
 		}
+	}
+
+	/**
+	 * The order column costs one lookup per page, not one per linked row (SPEC §10, F6).
+	 */
+	public function test_linked_orders_cost_the_same_queries_at_5_and_25_rows(): void {
+		global $wpdb;
+		if ( ! Orders::available() ) {
+			$this->markTestSkipped( 'WooCommerce is not active (start the stack with WOOCOMMERCE=on).' );
+		}
+		$this->admin();
+		add_filter( 'wc_allow_changing_orders_storage_while_sync_is_pending', '__return_true' );
+		$orders = array();
+		for ( $n = 1; $n <= 25; $n++ ) {
+			$order = wc_create_order();
+			$order->save();
+			$orders[] = $order;
+		}
+		$add     = static function ( int $from, int $to ) use ( $orders ): void {
+			for ( $n = $from; $n <= $to; $n++ ) {
+				Repository::insert(
+					RepositoryTest::row(
+						array(
+							'order_ref'  => (string) $orders[ $n - 1 ]->get_id(),
+							'serial'     => 'LK-' . $n,
+							'serial_key' => 'LK' . $n,
+						)
+					)
+				);
+			}
+		};
+		$measure = function () use ( $wpdb ): int {
+			$this->html(); // Warm the caches first, so both measurements see the same cache state.
+			$before = $wpdb->num_queries;
+			$this->html();
+			return $wpdb->num_queries - $before;
+		};
+
+		$add( 1, 5 );
+		$at_five = $measure();
+		$add( 6, 25 );
+		$at_twenty_five = $measure();
+
+		foreach ( $orders as $order ) {
+			$order->delete( true );
+		}
+		$this->assertSame( $at_five, $at_twenty_five );
 	}
 
 	public function test_bulk_delete_needs_nonce_and_admin(): void {
