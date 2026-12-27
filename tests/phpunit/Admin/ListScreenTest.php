@@ -8,8 +8,11 @@
 namespace Performant\WarrantyRegistration\Tests\Admin;
 
 use Performant\WarrantyRegistration\Admin\ListScreen;
+use Performant\WarrantyRegistration\Core\Settings;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
+use Performant\WarrantyRegistration\Tests\Registration\RepositoryTest;
+use Performant\WarrantyRegistration\Warranty\Terms;
 use WP_UnitTestCase;
 use WPDieException;
 
@@ -104,10 +107,60 @@ class ListScreenTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'No registrations match your search.', $this->html() );
 	}
 
+	private function rule( string $model, int $months ): array {
+		return array(
+			'model'  => $model,
+			'months' => $months,
+		);
+	}
+
+	private function reg( string $model, string $date, string $serial = 'AB-1234' ): array {
+		return RepositoryTest::row(
+			array(
+				'model'         => $model,
+				'purchase_date' => $date,
+				'serial'        => $serial,
+				'serial_key'    => str_replace( '-', '', $serial ),
+			)
+		);
+	}
+
+	private function terms( int $fallback, array $rules ): void {
+		delete_option( 'perfwarranty_settings' );
+		Settings::save(
+			array(
+				'warranty_terms' => array(
+					'default' => $fallback,
+					'rules'   => $rules,
+				),
+			)
+		);
+		Terms::reset();
+	}
+
+	public function test_expiry_column_is_computed_per_row(): void {
+		$this->admin();
+		$this->terms( 0, array( $this->rule( 'X100', 24 ) ) );
+		Repository::insert( $this->reg( 'X100', '2001-01-01' ) );
+		Repository::insert( $this->reg( 'Plain', '2026-01-02', 'P-1' ) );
+		$html = $this->html();
+		$this->assertStringContainsString( 'Warranty expires', $html );
+		$this->assertStringContainsString( '2003-01-01 Expired', $html );
+		$this->assertStringContainsString( '—', $html );
+	}
+
+	public function test_no_rules_means_no_expiry_column(): void {
+		$this->admin();
+		$this->terms( 0, array() );
+		Repository::insert( RepositoryTest::row() );
+		$this->assertStringNotContainsString( 'Warranty expires', $this->html() );
+	}
+
 	public function test_list_on_large_fixture_stays_within_12_queries_and_indexes(): void {
 		global $wpdb;
 		$this->admin();
 		wrlab_registrations_large( 100000 );
+		$this->terms( 24, array( $this->rule( 'Lab model 12', 12 ) ) );
 		$queries = array();
 		$capture = static function ( $sql ) use ( &$queries ) {
 			if ( false !== strpos( $sql, Table::name() ) ) {

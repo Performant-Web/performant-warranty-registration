@@ -10,6 +10,7 @@ namespace Performant\WarrantyRegistration\Admin;
 use Performant\WarrantyRegistration\Links\Orders;
 use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Validator;
+use Performant\WarrantyRegistration\Warranty\Terms;
 
 /**
  * Drawn inside our page by ListScreen when `registration` is in the query string. The two actions
@@ -134,6 +135,13 @@ final class DetailScreen {
 		foreach ( array( 'model', 'serial', 'purchase_date', 'dealer', 'name', 'email', 'phone', 'order_ref' ) as $field ) {
 			$key             = 'dealer' === $field ? 'dealer_name' : $field;
 			$items[ $field ] = array( Validator::label( $field ), (string) ( $row[ $key ] ?? '' ) );
+		}
+		if ( Terms::any() ) {
+			$terms           = Terms::for_row( $row );
+			$items['expiry'] = array(
+				__( 'Warranty expires', 'performant-warranty-registration' ),
+				null === $terms ? __( 'No warranty length set', 'performant-warranty-registration' ) : $terms['expiry'] . ' ' . Terms::label( $terms['state'] ),
+			);
 		}
 		$items['status']     = array( __( 'Status', 'performant-warranty-registration' ), self::status_label( (string) $row['status'] ) );
 		$items['status_gmt'] = array( __( 'Status changed', 'performant-warranty-registration' ), self::when( (string) $row['status_gmt'] ) );

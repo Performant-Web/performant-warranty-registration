@@ -2,6 +2,8 @@ import { readFileSync } from 'fs';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 import { setPluginStatus, OUR_SCREEN } from './utils/main-flow';
 import { registrations } from './utils/lab';
+import { wpCli } from './utils/debug-log';
+import { randomUUID } from 'node:crypto';
 
 // The list screen's main flow (SPEC F5): Tools → Warranty Registrations.
 test.describe( 'List screen', () => {
@@ -47,6 +49,48 @@ test.describe( 'List screen', () => {
 		await expect( page.getByText( 'Status updated.' ) ).toBeVisible();
 		await page.goto( OUR_SCREEN as string );
 		await expect( page.locator( '.subsubsub' ) ).toContainText( 'Needs review (0)' );
+	} );
+} );
+
+// The warranty expiry (SPEC F9): saved in the editor, shown in the list and on the detail screen.
+test.describe( 'Warranty expiry', () => {
+	const EDITOR = { user: 'perfwarranty_editor', password: randomUUID() };
+
+	test.afterAll( () => {
+		registrations( 'remove' );
+		wpCli( 'option delete perfwarranty_settings' );
+		wpCli( `user delete ${ EDITOR.user } --yes` );
+	} );
+
+	test( 'a 24-month default shows the expiry in the list and on the detail screen; an editor cannot save it', async ( { page, requestUtils, playwright, baseURL } ) => {
+		await setPluginStatus( requestUtils, 'active' );
+		registrations( 'remove' );
+		wpCli( 'option delete perfwarranty_settings' );
+		registrations( 'small' );
+		await page.goto( OUR_SCREEN as string );
+		await expect( page.getByRole( 'columnheader', { name: 'Warranty expires' } ) ).toHaveCount( 0 );
+
+		await page.getByLabel( 'Default length (months)' ).fill( '24' );
+		await page.getByRole( 'button', { name: 'Save warranty lengths' } ).click();
+		await expect( page.getByText( 'Warranty lengths saved.' ) ).toBeVisible();
+
+		await expect( page.locator( 'thead' ).getByRole( 'columnheader', { name: 'Warranty expires' } ) ).toBeVisible();
+		await expect( page.locator( 'tbody#the-list td.column-expiry' ).first() ).toHaveText( /^\d{4}-\d{2}-\d{2} (Active|Expired)$/ );
+
+		await page.locator( 'tbody#the-list tr' ).first().locator( 'strong a' ).click();
+		await expect( page.getByRole( 'row', { name: /Warranty expires \d{4}-\d{2}-\d{2} (Active|Expired)/ } ) ).toBeVisible();
+
+		wpCli( `user create ${ EDITOR.user } ${ EDITOR.user }@lab.example --role=editor --user_pass=${ EDITOR.password }` );
+		const editor = await playwright.request.newContext( { baseURL, storageState: { cookies: [], origins: [] } } );
+		await editor.get( '/wp-login.php' );
+		await editor.post( '/wp-login.php', {
+			form: { log: EDITOR.user, pwd: EDITOR.password, 'wp-submit': 'Log In', testcookie: '1' },
+			headers: { Cookie: 'wordpress_test_cookie=WP Cookie check' },
+			maxRedirects: 0,
+		} );
+		const refused = await editor.post( '/wp-admin/admin-post.php', { form: { action: 'perfwarranty_save_terms', 'perfwarranty_terms[default]': '1' } } );
+		expect( refused.status() ).toBe( 403 );
+		await editor.dispose();
 	} );
 } );
 
