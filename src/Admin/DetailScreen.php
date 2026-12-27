@@ -61,6 +61,7 @@ final class DetailScreen {
 			self::duplicates( $id );
 		}
 		self::status_form( $row );
+		echo '<p><a class="button" href="' . esc_url( Certificate::url( $id ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Print certificate', 'performant-warranty-registration' ) . '</a></p>';
 		echo '<p><a class="button button-link-delete" href="' . esc_url( add_query_arg( 'delete', 1, self::url( $id ) ) ) . '">' . esc_html__( 'Delete', 'performant-warranty-registration' ) . '</a></p>';
 	}
 
