@@ -181,6 +181,7 @@ final class ListScreen {
 			) . '</p></div>';
 		}
 		SettingsPanel::render();
+		TermsForm::render();
 		$table = new ListTable();
 		$table->prepare_items();
 		$table->views();
