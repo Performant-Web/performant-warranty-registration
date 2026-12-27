@@ -35,6 +35,13 @@ final class ListTable extends WP_List_Table {
 	private array $duplicates = array();
 
 	/**
+	 * The order numbers on the page that match a WooCommerce order.
+	 *
+	 * @var int[]
+	 */
+	private array $linked_orders = array();
+
+	/**
 	 * Set the table's names.
 	 */
 	public function __construct() {
@@ -170,6 +177,10 @@ final class ListTable extends WP_List_Table {
 			)
 		);
 
+		$this->linked_orders = Orders::existing(
+			array_map( static fn( array $row ): string => (string) ( $row['order_ref'] ?? '' ), $this->items )
+		);
+
 		$review = array_filter(
 			$this->items,
 			static fn( array $row ): bool => 'needs_review' === $row['status']
@@ -240,7 +251,7 @@ final class ListTable extends WP_List_Table {
 	 */
 	protected function column_dealer_name( $item ): string {
 		$html = esc_html( (string) ( $item['dealer_name'] ?? '' ) );
-		if ( '' !== (string) ( $item['order_ref'] ?? '' ) && null !== Orders::find( (string) $item['order_ref'] ) ) {
+		if ( in_array( Orders::number( (string) ( $item['order_ref'] ?? '' ) ), $this->linked_orders, true ) ) {
 			$html .= '<br /><small>' . esc_html__( 'Order found', 'performant-warranty-registration' ) . '</small>';
 		}
 		return $html;
