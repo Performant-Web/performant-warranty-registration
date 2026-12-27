@@ -46,4 +46,11 @@ return array(
 		'invalid'  => __( "Enter a valid email address for the owner's notice.", 'performant-warranty-registration' ),
 		'required' => __( "Enter the address the owner's notice goes to.", 'performant-warranty-registration' ),
 	),
+	'warranty_terms'  => array(
+		'type'    => 'terms',
+		'default' => array(
+			'default' => 0,
+			'rules'   => array(),
+		),
+	),
 );
