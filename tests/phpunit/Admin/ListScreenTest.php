@@ -14,6 +14,7 @@ use Performant\WarrantyRegistration\Registration\Repository;
 use Performant\WarrantyRegistration\Registration\Table;
 use Performant\WarrantyRegistration\Tests\Registration\RepositoryTest;
 use Performant\WarrantyRegistration\Warranty\Terms;
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use WP_UnitTestCase;
 use WPDieException;
 
@@ -35,10 +36,22 @@ class ListScreenTest extends WP_UnitTestCase {
 		set_current_screen( 'tools_page_' . ListScreen::SLUG );
 	}
 
+	/**
+	 * Orders a test made: tear_down() deletes them, so a failed assertion leaves none behind.
+	 *
+	 * @var \WC_Order[]
+	 */
+	private array $orders = array();
+
 	public function tear_down(): void {
 		global $wpdb;
 		$_GET  = array();
 		$_POST = array();
+		foreach ( $this->orders as $order ) {
+			$order->delete( true );
+		}
+		$this->orders = array();
+		delete_option( 'woocommerce_custom_orders_table_enabled' );
 		$this->drop();
 		$wpdb->query( 'COMMIT' );
 		parent::tear_down();
@@ -188,27 +201,43 @@ class ListScreenTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The order column costs one lookup per page, not one per linked row (SPEC §10, F6).
+	 * HPOS off and on.
+	 *
+	 * @return array<string,array{string}>
 	 */
-	public function test_linked_orders_cost_the_same_queries_at_5_and_25_rows(): void {
+	public function storage_modes(): array {
+		return array(
+			'HPOS off' => array( 'no' ),
+			'HPOS on'  => array( 'yes' ),
+		);
+	}
+
+	/**
+	 * The order column costs one lookup per page, not one per linked row (SPEC §10, F6).
+	 *
+	 * @dataProvider storage_modes
+	 * @param string $hpos 'yes' or 'no'.
+	 */
+	public function test_linked_orders_cost_the_same_queries_at_5_and_25_rows( string $hpos ): void {
 		global $wpdb;
 		if ( ! Orders::available() ) {
 			$this->markTestSkipped( 'WooCommerce is not active (start the stack with WOOCOMMERCE=on).' );
 		}
 		$this->admin();
 		add_filter( 'wc_allow_changing_orders_storage_while_sync_is_pending', '__return_true' );
-		$orders = array();
+		update_option( 'woocommerce_custom_orders_table_enabled', $hpos );
+		$this->assertSame( 'yes' === $hpos, OrderUtil::custom_orders_table_usage_is_enabled() );
 		for ( $n = 1; $n <= 25; $n++ ) {
 			$order = wc_create_order();
 			$order->save();
-			$orders[] = $order;
+			$this->orders[] = $order;
 		}
-		$add     = static function ( int $from, int $to ) use ( $orders ): void {
+		$add = function ( int $from, int $to ): void {
 			for ( $n = $from; $n <= $to; $n++ ) {
 				Repository::insert(
 					RepositoryTest::row(
 						array(
-							'order_ref'  => (string) $orders[ $n - 1 ]->get_id(),
+							'order_ref'  => (string) $this->orders[ $n - 1 ]->get_id(),
 							'serial'     => 'LK-' . $n,
 							'serial_key' => 'LK' . $n,
 						)
@@ -216,8 +245,9 @@ class ListScreenTest extends WP_UnitTestCase {
 				);
 			}
 		};
+		// Each measurement starts cold, as an admin request does. Warm caches would hide a lookup per row.
 		$measure = function () use ( $wpdb ): int {
-			$this->html(); // Warm the caches first, so both measurements see the same cache state.
+			wp_cache_flush();
 			$before = $wpdb->num_queries;
 			$this->html();
 			return $wpdb->num_queries - $before;
@@ -227,10 +257,6 @@ class ListScreenTest extends WP_UnitTestCase {
 		$at_five = $measure();
 		$add( 6, 25 );
 		$at_twenty_five = $measure();
-
-		foreach ( $orders as $order ) {
-			$order->delete( true );
-		}
 		$this->assertSame( $at_five, $at_twenty_five );
 	}
 
