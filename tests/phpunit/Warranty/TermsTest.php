@@ -113,14 +113,43 @@ class TermsTest extends WP_UnitTestCase {
 		$this->assertSame( 36, Terms::months_for( '🔥 heater' ) );
 	}
 
-	public function test_state_on_and_after_expiry_in_site_timezones() {
+	/**
+	 * Pins wp_date() to one instant, so the test never reads the real clock.
+	 *
+	 * @param int $timestamp The instant wp_date() should report.
+	 * @return callable The filter, so the caller can remove it.
+	 */
+	private function pin_wp_date( int $timestamp ): callable {
+		$pin = static function ( $formatted, $format, $when, $timezone ) use ( $timestamp ) {
+			unset( $formatted, $when );
+			$timezone = $timezone ?? wp_timezone();
+			return ( new \DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $timezone )->format( $format );
+		};
+		add_filter( 'wp_date', $pin, 10, 4 );
+		return $pin;
+	}
+
+	public function test_state_uses_the_site_timezone_at_the_date_boundary() {
 		$this->assertSame( 'active', Terms::state( '2025-06-10', '2025-06-10' ) );
 		$this->assertSame( 'expired', Terms::state( '2025-06-10', '2025-06-11' ) );
-		foreach ( array( 'America/Toronto', 'Pacific/Kiritimati' ) as $zone ) {
+		// Each case is a pinned instant where the UTC date and the site date differ.
+		$cases = array(
+			// Kiritimati is UTC+14: 12:00 UTC on 06-10 is already 06-11 there.
+			array( 'Pacific/Kiritimati', gmmktime( 12, 0, 0, 6, 10, 2025 ), '2025-06-11', '2025-06-10', '2025-06-11' ),
+			// Toronto is UTC-4 in June: 02:00 UTC on 06-11 is still 06-10 there.
+			array( 'America/Toronto', gmmktime( 2, 0, 0, 6, 11, 2025 ), '2025-06-10', '2025-06-09', '2025-06-10' ),
+		);
+		foreach ( $cases as list( $zone, $instant, $site_today, $expired_on, $active_on ) ) {
 			update_option( 'timezone_string', $zone );
-			$today = wp_date( 'Y-m-d' );
-			$this->assertSame( 'active', Terms::state( $today ) );
-			$this->assertSame( 'expired', Terms::state( wp_date( 'Y-m-d', time() - 2 * DAY_IN_SECONDS ) ) );
+			$pin = $this->pin_wp_date( $instant );
+			try {
+				$this->assertSame( $site_today, wp_date( 'Y-m-d' ), $zone );
+				$this->assertSame( 'expired', Terms::state( $expired_on ), $zone );
+				$this->assertSame( 'active', Terms::state( $active_on ), $zone );
+			} finally {
+				remove_filter( 'wp_date', $pin, 10 );
+				delete_option( 'timezone_string' );
+			}
 		}
 	}
 
