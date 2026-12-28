@@ -276,7 +276,11 @@ Code lives in namespace `Performant\WarrantyRegistration` under `src/`; the fron
 | Table version | option `perfwarranty_db_version`, autoload off | | Yes |
 | Rate-limit counters | transients, one hour | | Yes |
 | Counters for "turned away" and the last mail error | transient or option, bounded to the last hour and last error | | Yes |
+| One-off message after a failed save on the main screen or the warranty editor: `perfwarranty_settings_error_<user id>`, `perfwarranty_terms_error_<user id>` | transients, 60 seconds | | Yes |
+| Warranty lengths (v0.2) | inside `perfwarranty_settings`, key `warranty_terms` | no rules | Yes, unless "keep data" |
+| Insights result (v0.2) | transient `perfwarranty_insights`, one hour | | Yes |
 
+- **Other classes in the code, and where they sit.** `Core\Settings` is CORE C2 (the settings registry); `Admin\Diagnostics` is CORE C8; `Lifecycle` is CORE C12; `Privacy\PolicyText` is CORE C13's policy text; `Plugin`, `Requirements` and `Autoloader` are CORE C1. `Admin\ListTable` (the table) and `Admin\SettingsPanel` (the switches and text on the main screen) are parts of component 11.
 - **v0.2 components** (continuing the list above; each has one job): 17. `Warranty\Terms`: read, validate and apply the length rules, work out the expiry. 18. `Admin\TermsForm`: the editor and its save action on the main screen. 19. `Admin\Certificate`: the printable page for one row. 20. `Status\Insights`: the counts of F11.
 - **v0.2 data.** No new table, column or index, and no migration. Rules go in the existing option `perfwarranty_settings` (key `warranty_terms`). The insights result is one transient, `perfwarranty_insights`, one hour, aggregate numbers only, removed on uninstall with the other transients. New filter: `perfwarranty_insights_ttl`. New admin-post actions: `perfwarranty_save_terms`, `perfwarranty_certificate`, `perfwarranty_refresh_insights`, each with `manage_options` and a nonce.
 
@@ -323,7 +327,7 @@ Ceilings are starting points. The developer confirms them on the first measureme
 
 - Versions: `research/PRODUCTION_PROFILE.md` floors (WordPress 6.8, PHP 8.0) and matrix.
 - Runs alongside: the conflict set, page caches (the form is cache-safe, F1), Dealer Locator (F6), WooCommerce (F6), WPForms and similar plugins (independent), Elementor and Oxygen (through the shortcode), block themes.
-- Multisite: supported. Each site has its own table, created on activation and by `wp_initialize_site`, removed by `wp_uninitialize_site` and uninstall. A network admin sees no combined list in v0.1.
+- Multisite: supported. Each site has its own table, created on activation and by `wp_initialize_site`, removed when the site is deleted (core's `wpmu_drop_tables` filter, `Lifecycle::drop_tables`) and on uninstall. A network admin sees no combined list in v0.1.
 - Block editor: the block. Classic editor, Elementor, Oxygen: the shortcode. Widgets: a shortcode in a text widget works; no widget of our own.
 - WooCommerce: optional; HPOS and block checkout declared compatible; it only reads orders through WooCommerce's functions.
 

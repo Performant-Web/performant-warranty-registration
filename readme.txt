@@ -53,12 +53,18 @@ Never. A registration is removed only when you delete it, when a WordPress erase
 
 Nothing is removed. Registrations and settings stay. The block prints nothing, and the shortcode shows as its own text until you activate the plugin again.
 
+== External services ==
+
+This plugin connects to no outside service. Registrations, counts and settings stay in your site's database. Email is sent only through your site's own mail: the customer's receipt, and the owner's notice if you switch it on.
+
 == Changelog ==
 
 = 0.1.0 =
 * In development.
+* Settings on Tools → Warranty Registrations: the receipt and owner notice switches and the owner's address, which fields to hide, the privacy checkbox text, the success message, and "Keep registrations and settings when the plugin is deleted".
+* A status header at the top of Tools → Warranty Registrations, green, amber or red, with the cause and what to do. Red with a Repair button when the table is missing or out of date. Amber when an email failed, the row cap was reached or the site-wide limit turned registrations away. It also counts today, this month, the total, the registrations needing review and those turned away this hour.
 * Copy diagnostics: a box and button at the bottom of Tools → Warranty Registrations, and a section in Site Health → Info, with versions, settings, counts and problems for support. No registrant details or email addresses; nothing is sent anywhere. On multisite, network-active plugins are listed too, marked (network).
-* Warranty expiry: the list has a "Warranty expires" column and the detail screen a row, with the date and Active or Expired, once a warranty length is set. The CSV export has two more columns, "Warranty expires" and "Warranty" (Active or Expired), blank for a row with no length.
+* Warranty expiry: set a warranty length in months (1 to 120) for each model, with an optional default for every other model, on Tools → Warranty Registrations (up to 200 models). The list has a "Warranty expires" column and the detail screen a row, with the date and Active or Expired, once a length is set. Nothing is sent or deleted when a warranty expires. The CSV export has two more columns, "Warranty expires" and "Warranty" (Active or Expired), blank for a row with no length.
 * Printable certificate: a "Print certificate" button on the detail screen opens an admin-only page (site name, model, serial, purchase date, dealer, name, registration date and expiry) to print or save as a PDF from the browser. Nothing is sent, stored or loaded from outside the site.
 * When Performant Dealer Locator is active with up to 500 dealers, the form's dealer field is a choice of those dealers plus "Other"; the registration stores the dealer's name and id. Otherwise it stays a text box.
 * Privacy: WordPress's Export and Erase Personal Data tools cover registrations, matched by email address (any letter case), 50 at a time. Erasing deletes the matching registrations. Suggested privacy policy text is added to the Privacy Policy guide.
