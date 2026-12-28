@@ -207,7 +207,7 @@ final class Repository {
 		$where    = self::where( $args );
 
 		$suppressed = $wpdb->suppress_errors( true );
-		$rows       = $wpdb->get_results(
+		$rows       = $wpdb->get_results( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is built only from prepare() results; see the line below.
 			$wpdb->prepare( "SELECT * FROM %i WHERE {$where} ORDER BY id {$order} LIMIT %d OFFSET %d", Table::name(), $per_page, ( $page - 1 ) * $per_page ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is built from prepared pieces, $order from a fixed pair.
 			ARRAY_A
 		);
@@ -227,7 +227,7 @@ final class Repository {
 		global $wpdb;
 		$where      = self::where( $args );
 		$suppressed = $wpdb->suppress_errors( true );
-		$rows       = $wpdb->get_results(
+		$rows       = $wpdb->get_results( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is built only from prepare() results; see the line below.
 			$wpdb->prepare( "SELECT * FROM %i WHERE id > %d AND {$where} ORDER BY id ASC LIMIT %d", Table::name(), $after, $limit ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is built from prepared pieces.
 			ARRAY_A
 		);
@@ -263,7 +263,7 @@ final class Repository {
 		global $wpdb;
 		$where      = self::where( $args );
 		$suppressed = $wpdb->suppress_errors( true );
-		$count      = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where}", Table::name() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where is built from prepared pieces.
+		$count      = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where}", Table::name() ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $where is built from prepared pieces.
 		$wpdb->suppress_errors( $suppressed );
 		return (int) $count;
 	}

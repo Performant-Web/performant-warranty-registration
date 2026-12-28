@@ -61,6 +61,7 @@ This plugin connects to no outside service. Registrations, counts and settings s
 
 = 0.1.0 =
 * In development.
+* Release package: the zip holds the plugin's code, assets and readme only; repo docs, tests and dev tooling are left out.
 * Settings on Tools → Warranty Registrations: the receipt and owner notice switches and the owner's address, which fields to hide, the privacy checkbox text, the success message, and "Keep registrations and settings when the plugin is deleted".
 * A status header at the top of Tools → Warranty Registrations, green, amber or red, with the cause and what to do. Red with a Repair button when the table is missing or out of date. Amber when an email failed, the row cap was reached or the site-wide limit turned registrations away. It also counts today, this month, the total, the registrations needing review and those turned away this hour.
 * Copy diagnostics: a box and button at the bottom of Tools → Warranty Registrations, and a section in Site Health → Info, with versions, settings, counts and problems for support. No registrant details or email addresses; nothing is sent anywhere. On multisite, network-active plugins are listed too, marked (network).

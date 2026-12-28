@@ -41,3 +41,20 @@ docker
 _factory/
 .env
 .env.*
+
+# Release gate (issue #122): repo docs, dev tooling, container and factory config that the zip doesn't need.
+AGENTS.md
+CLAUDE.md
+SPEC.md
+ROADMAP.md
+README.md
+SECURITY.md
+docs
+bin
+docker
+compose.yaml
+.dev.env
+.dev.state
+.check-logs
+.gitignore
+.wporg-readiness.json

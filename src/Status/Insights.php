@@ -156,7 +156,7 @@ final class Insights {
 		$args[] = gmdate( 'Y-m-d H:i:s', $oldest->getTimestamp() );
 		$sql    = 'SELECT ' . implode( ', ', $sums ) . ' FROM %i WHERE created_gmt >= %s'; // Placeholders only; values are prepared below.
 		array_splice( $args, count( $args ) - 1, 0, array( Table::name() ) );
-		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- prepared; counts are cached.
+		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $sql is fixed text plus %s and %i placeholders; every value goes through prepare(). Counts are cached.
 		if ( '' !== self::error() ) {
 			return null;
 		}
