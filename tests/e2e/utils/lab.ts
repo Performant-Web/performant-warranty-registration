@@ -78,3 +78,82 @@ export function registrations( action: 'small' | 'large' | 'remove', count?: num
 	const extra = action === 'large' && count !== undefined ? ` ${ Math.trunc( count ) }` : '';
 	wpCli( `eval-file ${ file } ${ action }${ extra }` );
 }
+
+/**
+ * Runs PHP in the tests site through `wp eval`. The code travels base64-encoded, so no quoting in the
+ * shell can change it.
+ */
+export function evalPhp( code: string ): string {
+	const encoded = Buffer.from( code ).toString( 'base64' );
+	return wpCli( `eval "$(echo ${ encoded } | base64 -d)"` );
+}
+
+export type InsightRow = { status: string; model: string; created: string; serial: string; email: string };
+
+/** Inserts rows straight into the table (the F11 Insights test state). `created` is GMT, Y-m-d H:i:s. */
+export function insertRegistrations( rows: InsightRow[] ): void {
+	const payload = Buffer.from( JSON.stringify( rows ) ).toString( 'base64' );
+	evalPhp( `global $wpdb;
+$table = \\Performant\\WarrantyRegistration\\Registration\\Table::name();
+foreach ( json_decode( base64_decode( "${ payload }" ), true ) as $row ) {
+	$wpdb->insert( $table, array(
+		'created_gmt'   => $row['created'],
+		'status'        => $row['status'],
+		'status_gmt'    => $row['created'],
+		'model'         => $row['model'],
+		'serial'        => $row['serial'],
+		'serial_key'    => $row['serial'],
+		'purchase_date' => '2025-01-02',
+		'dealer_name'   => 'Lab Dealer 0',
+		'name'          => 'Lab Customer',
+		'email'         => $row['email'],
+		'ack_gmt'       => $row['created'],
+	) );
+}` );
+}
+
+/**
+ * What the F11 section should show, counted from the table itself (never from the transient or
+ * Status\Insights): the last 12 months newest first in the site's zone, the count per status, the
+ * count per model (count descending, then name ascending, top ten), and every row.
+ */
+export function tableCounts(): {
+	months: { label: string; count: number }[];
+	statuses: { status: string; count: number }[];
+	models: { model: string; count: number }[];
+	total: number;
+} {
+	const json = evalPhp( `global $wpdb;
+$table = \\Performant\\WarrantyRegistration\\Registration\\Table::name();
+$zone = wp_timezone();
+$now = new DateTimeImmutable( 'now', $zone );
+$months = array();
+for ( $i = 0; $i < 12; $i++ ) {
+	$start = $now->modify( 'first day of this month midnight' )->modify( "-$i months" );
+	$months[ $start->format( 'Y-m' ) ] = array( 'label' => $start->format( 'F Y' ), 'count' => 0 );
+}
+foreach ( $wpdb->get_col( "SELECT created_gmt FROM $table" ) as $created ) {
+	$key = ( new DateTimeImmutable( $created . ' UTC' ) )->setTimezone( $zone )->format( 'Y-m' );
+	if ( isset( $months[ $key ] ) ) {
+		$months[ $key ]['count']++;
+	}
+}
+echo wp_json_encode( array(
+	'months'   => array_map( fn( $m ) => array( 'label' => $m['label'], 'count' => $m['count'] ), array_values( $months ) ),
+	'statuses' => $wpdb->get_results( "SELECT status, COUNT(*) AS count FROM $table GROUP BY status", ARRAY_A ),
+	'models'   => $wpdb->get_results( "SELECT model, COUNT(*) AS count FROM $table GROUP BY model ORDER BY count DESC, model ASC LIMIT 10", ARRAY_A ),
+	'total'    => (int) $wpdb->get_var( "SELECT COUNT(*) FROM $table" ),
+) );` );
+	const raw = JSON.parse( json ) as {
+		months: { label: string; count: number }[];
+		statuses: { status: string; count: string }[];
+		models: { model: string; count: string }[];
+		total: number;
+	};
+	return {
+		months: raw.months,
+		statuses: raw.statuses.map( ( row ) => ( { status: row.status, count: Number( row.count ) } ) ),
+		models: raw.models.map( ( row ) => ( { model: row.model, count: Number( row.count ) } ) ),
+		total: raw.total,
+	};
+}
