@@ -1,4 +1,5 @@
 === Performant Warranty Registration ===
+Contributors: performantweb
 Tags: warranty registration, product registration, serial number, registration form, warranty
 Requires at least: 6.8
 Tested up to: 7.2
