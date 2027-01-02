@@ -110,7 +110,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	public function test_site_health_has_one_field_per_label(): void {
-		$facts  = ( new \ReflectionMethod( Diagnostics::class, 'facts' ) )->invoke( null );
+		$facts  = perfwarranty_accessible( new \ReflectionMethod( Diagnostics::class, 'facts' ) )->invoke( null );
 		$fields = Diagnostics::debug_information( array() )['performant-warranty-registration']['fields'];
 		$this->assertCount( count( $facts ), $fields, 'Two labels share one sanitize_key() key, so one is lost.' );
 	}
