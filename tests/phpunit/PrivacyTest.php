@@ -193,9 +193,8 @@ class PrivacyTest extends WP_UnitTestCase {
 		add_action( 'admin_init', array( PolicyText::class, 'register' ) );
 		do_action( 'admin_init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's hook, fired as WordPress does.
 
-		$content = new \ReflectionProperty( \WP_Privacy_Policy_Content::class, 'policy_content' );
-		$content->setAccessible( true );
-		$texts = wp_json_encode( $content->getValue() );
+		$content = perfwarranty_accessible( new \ReflectionProperty( \WP_Privacy_Policy_Content::class, 'policy_content' ) );
+		$texts   = wp_json_encode( $content->getValue() );
 		$this->assertStringContainsString( 'kept on this site only', $texts );
 		$this->assertStringContainsString( 'until the site owner deletes them', $texts );
 		set_current_screen( 'front' );
